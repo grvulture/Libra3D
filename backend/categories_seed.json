@@ -1,0 +1,44 @@
+[
+  {
+    "id": "home-decor",
+    "name": { "el": "Διακόσμηση Σπιτιού", "en": "Home Decor" },
+    "blurb": { "el": "Statement κομμάτια, γλυπτικός φωτισμός & γεωμετρικά βάζα.", "en": "Statement pieces, sculptural lighting & geometric vases." },
+    "image": "https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=900&q=70"
+  },
+  {
+    "id": "desk-accessories",
+    "name": { "el": "Αξεσουάρ Γραφείου", "en": "Desk Accessories" },
+    "blurb": { "el": "Οργάνωσε τον χώρο εργασίας σου με εκτυπωμένα εργαλεία ακριβείας.", "en": "Organize your workspace with precision-printed tools." },
+    "image": "https://images.unsplash.com/photo-1593062096033-9a26b09da705?auto=format&fit=crop&w=900&q=70"
+  },
+  {
+    "id": "miniatures",
+    "name": { "el": "Μινιατούρες & Μοντέλα", "en": "Miniatures & Models" },
+    "blurb": { "el": "Φιγούρες tabletop και αρχιτεκτονικά μοντέλα φινιρισμένα στο χέρι.", "en": "Hand-finished tabletop figures and architectural models." },
+    "image": "https://ix-marketing.imgix.net/global.jpg?auto=format,compress&w=900&q=70"
+  },
+  {
+    "id": "replacement-parts",
+    "name": { "el": "Ανταλλακτικά", "en": "Replacement Parts" },
+    "blurb": { "el": "Custom ανταλλακτικά για συσκευές & εξοπλισμό.", "en": "Custom-engineered replacements for appliances & gear." },
+    "image": "https://ix-marketing.imgix.net/auto-hero.png?auto=format,compress&w=900&q=70"
+  },
+  {
+    "id": "tools-gadgets",
+    "name": { "el": "Εργαλεία & Gadgets", "en": "Tools & Gadgets" },
+    "blurb": { "el": "Λειτουργικά gadgets για καθημερινή χρήση.", "en": "Functional everyday gadgets engineered to last." },
+    "image": "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=70"
+  },
+  {
+    "id": "gifts",
+    "name": { "el": "Δώρα", "en": "Gifts" },
+    "blurb": { "el": "Προσωποποιημένα, αξέχαστα, μοναδικά δώρα.", "en": "Personalized, memorable, one-of-a-kind giftables." },
+    "image": "https://images.unsplash.com/photo-1607344645866-009c320b63e0?auto=format&fit=crop&w=900&q=70"
+  },
+  {
+    "id": "custom-prints",
+    "name": { "el": "Custom Εκτυπώσεις", "en": "Custom Prints" },
+    "blurb": { "el": "Στείλε μας την ιδέα σου, εμείς την εκτυπώνουμε.", "en": "Send us your idea, we'll print it to perfection." },
+    "image": "https://images.unsplash.com/photo-1631729371254-42c2892f0e6e?auto=format&fit=crop&w=900&q=70"
+  }
+]

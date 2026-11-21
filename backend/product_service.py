@@ -1,21 +1,13 @@
 import re
 from typing import Any, Dict, List, Optional
 
-ALLOWED_CATEGORIES = {
-    "home-decor",
-    "desk-accessories",
-    "miniatures",
-    "replacement-parts",
-    "tools-gadgets",
-    "gifts",
-    "custom-prints",
-}
+import category_service
+
+ALLOWED_CATEGORIES = category_service.LEGACY_CATEGORY_IDS
 
 
-def validate_category(category: str) -> str:
-    if category not in ALLOWED_CATEGORIES:
-        raise ValueError("invalid category")
-    return category
+async def validate_category(db, category: str) -> str:
+    return await category_service.validate_category(db, category)
 
 
 def _safe_regex(value: str) -> str:
@@ -35,7 +27,7 @@ async def list_products(
     page_size = min(max(1, int(page_size)), 100)
     filters: Dict[str, Any] = {}
     if category:
-        validate_category(category)
+        await validate_category(db, category)
         filters["category"] = category
     if in_stock is not None:
         filters["inStock"] = bool(in_stock)
@@ -62,7 +54,7 @@ async def list_products(
 
 async def create_product(db, payload: Dict[str, Any]):
     data = dict(payload)
-    validate_category(data["category"])
+    await validate_category(db, data["category"])
     existing = await db.products.find_one({"id": data["id"]}, {"_id": 1})
     if existing is not None:
         raise ValueError("product id already exists")
@@ -78,7 +70,7 @@ async def update_product(db, product_id: str, updates: Dict[str, Any]):
         return product
     data = dict(updates)
     if "category" in data:
-        validate_category(data["category"])
+        await validate_category(db, data["category"])
     result = await db.products.find_one({"id": product_id}, {"_id": 1})
     if result is None:
         raise ValueError("product not found")

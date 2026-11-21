@@ -1,7 +1,8 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, X, ChevronDown, Star } from "lucide-react";
-import { CATEGORIES, MATERIALS, COLORS } from "../data/products";
+import { MATERIALS, COLORS } from "../data/products";
+import { useCategories } from "../hooks/useCategories";
 import { useProducts } from "../hooks/useProducts";
 import { ProductCard } from "../components/ProductCard";
 import { useLocale } from "../context/LocaleContext";
@@ -14,8 +15,9 @@ const SORT_KEYS = [
 ];
 
 const Shop = () => {
-  const { t, formatPrice, symbol } = useLocale();
+  const { t, formatPrice, symbol, lang } = useLocale();
   const { data: products = [], isLoading, isError, error, refetch } = useProducts();
+  const { data: categories = [] } = useCategories();
   const [params, setParams] = useSearchParams();
   const initialCat = params.get("category") || "all";
 
@@ -115,6 +117,8 @@ const Shop = () => {
           {/* Sidebar */}
           <FilterSidebar
             t={t}
+            lang={lang}
+            categories={categories}
             symbol={symbol}
             formatPrice={formatPrice}
             open={filtersOpen}
@@ -207,7 +211,7 @@ const FilterSection = ({ title, children }) => (
 );
 
 const SidebarBody = ({
-  t, symbol, category, setCategory, materials, toggleMaterial, colors, toggleColor,
+  t, lang, categories = [], symbol, category, setCategory, materials, toggleMaterial, colors, toggleColor,
   price, setPrice, availability, setAvailability, minRating, setMinRating, clearAll,
 }) => {
   return (
@@ -223,7 +227,9 @@ const SidebarBody = ({
           >
             {t("shop.filter.allCategories")}
           </button>
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => {
+            const name = c?.name?.[lang] || c?.name?.en || c?.name?.el || c.id;
+            return (
             <button
               key={c.id}
               onClick={() => setCategory(c.id)}
@@ -232,9 +238,10 @@ const SidebarBody = ({
                 category === c.id ? "text-[#D4A53A]" : "text-white/80 hover:text-white"
               }`}
             >
-              {t(`cat.${c.id}`)}
+              {name}
             </button>
-          ))}
+            );
+          })}
         </div>
       </FilterSection>
 

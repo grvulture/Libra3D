@@ -3,13 +3,18 @@ import { Link } from "react-router-dom";
 import { Star, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
+import { useCategories } from "../hooks/useCategories";
 import { COLORS } from "../data/products";
 
 const hexFor = (name) => COLORS.find((c) => c.name === name)?.hex || "#D4A53A";
 
 export const ProductCard = ({ product }) => {
   const { addItem } = useCart();
-  const { t, formatPrice } = useLocale();
+  const { t, formatPrice, lang } = useLocale();
+  const { data: categories = [] } = useCategories();
+  const categoryName = categories.find((c) => c.id === product.category)?.name?.[lang]
+    || categories.find((c) => c.id === product.category)?.name?.en
+    || t(`cat.${product.category}`);
 
   return (
     <div
@@ -49,7 +54,7 @@ export const ProductCard = ({ product }) => {
 
       <div className="p-5 flex flex-col flex-1">
         <div className="text-[10px] uppercase tracking-[0.28em] text-[#D4A53A]/90 mb-2">
-          {t(`cat.${product.category}`)}
+          {categoryName}
         </div>
         <Link
           to={`/product/${product.id}`}

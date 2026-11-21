@@ -106,6 +106,7 @@ class FakeDB:
         self.products = FakeCollection()
         self.users = FakeCollection()
         self.sessions = FakeCollection()
+        self.categories = FakeCollection()
 
 
 def make_request(cookies=None):

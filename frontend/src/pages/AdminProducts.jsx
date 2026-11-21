@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
-import { CATEGORIES } from "../data/products";
 import { useLocale } from "../context/LocaleContext";
+import { useCategories } from "../hooks/useCategories";
 import { fetchAdminProducts, createAdminProduct, updateAdminProduct } from "../api/adminProducts";
 
 const emptyForm = {
   id: "",
   name: "",
-  category: CATEGORIES[0]?.id || "",
+  category: "",
   price: "",
   rating: "",
   reviews: "",
@@ -24,7 +24,8 @@ const emptyForm = {
 };
 
 const AdminProducts = () => {
-  const { t } = useLocale();
+  const { t, lang } = useLocale();
+  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
   const location = useLocation();
   const navigate = useNavigate();
   const isCreateRoute = location.pathname === "/admin/products/new";
@@ -130,7 +131,7 @@ const AdminProducts = () => {
     setForm({
       id: product.id,
       name: product.name || "",
-      category: product.category || CATEGORIES[0]?.id || "",
+      category: product.category || categories[0]?.id || "",
       price: String(product.price ?? ""),
       rating: String(product.rating ?? ""),
       reviews: String(product.reviews ?? ""),
@@ -155,15 +156,17 @@ const AdminProducts = () => {
 
       {!isCreateRoute && (
         <>
-          <div className="flex flex-wrap gap-3 mb-6">
+          <div className="flex flex-wrap items-center gap-3 mb-6">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("products.search")} className="brand-input w-64" />
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="brand-input w-48">
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className="brand-input w-36">
               <option value="">{t("products.allCategories")}</option>
-              {CATEGORIES.map((item) => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
+              {categories.map((item) => {
+                const name = item?.name?.[lang] || item?.name?.en || item?.name?.el || item.id;
+                return <option key={item.id} value={item.id}>{name}</option>;
+              })}
             </select>
             <button onClick={() => load(1)} className="btn-gold">{t("common.apply")}</button>
+            <Link to="/admin/categories/new" className="btn-ghost-gold">{t("categories.addNew")}</Link>
           </div>
 
           <div className="border border-[#D4A53A]/20 mb-10">
@@ -230,9 +233,10 @@ const AdminProducts = () => {
           <label className="block">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.category")}</div>
             <select value={form.category} onChange={(e) => setField("category", e.target.value)} className="brand-input">
-              {CATEGORIES.map((item) => (
-                <option key={item.id} value={item.id} className="bg-[#0F5E60]">{item.name}</option>
-              ))}
+              {categories.map((item) => {
+                const name = item?.name?.[lang] || item?.name?.en || item?.name?.el || item.id;
+                return <option key={item.id} value={item.id} className="bg-[#0F5E60]">{name}</option>;
+              })}
             </select>
           </label>
           <label className="block">

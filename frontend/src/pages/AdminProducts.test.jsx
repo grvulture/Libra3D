@@ -15,6 +15,10 @@ jest.mock("../hooks/useProducts", () => ({
   useProducts: () => ({ data: [], isLoading: false, isError: false }),
 }));
 
+jest.mock("../hooks/useCategories", () => ({
+  useCategories: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
 jest.mock("../context/LocaleContext", () => ({
   useLocale: () => ({ t: (key) => key, formatPrice: (value) => value }),
 }));

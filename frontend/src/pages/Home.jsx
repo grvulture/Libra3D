@@ -1,13 +1,15 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Sparkles, Layers, Wand2, Star } from "lucide-react";
-import { BRAND, CATEGORIES } from "../data/products";
+import { BRAND } from "../data/products";
+import { useCategories } from "../hooks/useCategories";
 import { useProducts } from "../hooks/useProducts";
 import { ProductCard } from "../components/ProductCard";
 import { useLocale } from "../context/LocaleContext";
 
 const Home = () => {
-  const { t, formatPrice } = useLocale();
+  const { t, formatPrice, lang } = useLocale();
+  const { data: categories = [] } = useCategories();
   const { data: products, isLoading, isError, error, refetch } = useProducts();
   const featured = (products || []).filter((p) => p.bestSeller).slice(0, 4);
   const fresh = (products || []).filter((p) => p.new).slice(0, 3);
@@ -107,21 +109,24 @@ const Home = () => {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-          {CATEGORIES.slice(0, 4).map((c) => (
+          {categories.slice(0, 4).map((c) => {
+            const name = c?.name?.[lang] || c?.name?.en || c?.name?.el || c.id;
+            return (
             <Link
               key={c.id}
               to={`/shop?category=${c.id}`}
               data-testid={`home-cat-${c.id}`}
               className="group relative aspect-[4/5] overflow-hidden border border-[#D4A53A]/15 hover:border-[#D4A53A]/60 transition-colors"
             >
-              <img src={c.image} alt={t(`cat.${c.id}`)} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+              <img src={c.image} alt={name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0A4143] via-[#0A4143]/40 to-transparent" />
               <div className="absolute inset-0 p-5 flex flex-col justify-end">
                 <div className="text-[10px] uppercase tracking-[0.32em] text-[#D4A53A]">{t("home.categories")}</div>
-                <div className="font-heading font-bold text-white text-xl mt-1">{t(`cat.${c.id}`)}</div>
+                <div className="font-heading font-bold text-white text-xl mt-1">{name}</div>
               </div>
             </Link>
-          ))}
+            );
+          })}
           <Link
             to="/categories"
             className="hidden lg:flex relative aspect-[4/5] border border-[#D4A53A]/30 hover:border-[#D4A53A] bg-[#0F5E60] flex-col items-center justify-center p-6 text-center group transition-colors"

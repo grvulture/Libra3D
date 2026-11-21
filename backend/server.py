@@ -1,17 +1,20 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Response
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, UploadFile, File
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import requests
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional
+from typing import Dict, List, Optional
 import time
 import uuid
 import timing
 import auth
 import product_service
+import category_service
+import cloudinary_service
 import order_service
 from order_schemas import OrderCreate, AdminOrderCreate, OrderUpdate
 import ticket_service
@@ -88,6 +91,7 @@ async def create_indexes():
     await db.email_notifications.create_index([("related_type", 1), ("related_id", 1), ("created_at", -1)])
     await db.products.create_index("id", unique=True)
     await db.products.create_index("category")
+    await db.categories.create_index("id", unique=True)
     await db.orders.create_index("id", unique=True)
     await db.orders.create_index("created_at")
     await db.orders.create_index("status")
@@ -164,6 +168,31 @@ class ProductUpdate(BaseModel):
     description: Optional[str] = Field(default=None, max_length=10000)
     images: Optional[List[str]] = Field(default=None, max_length=20)
     new: Optional[bool] = None
+
+
+class LocalizedText(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    el: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    en: Optional[str] = Field(default=None, min_length=1, max_length=200)
+
+
+class CategoryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: Optional[str] = Field(default=None, min_length=1, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    name: Dict[str, str]
+    blurb: Dict[str, str]
+    image: Optional[str] = Field(default="", max_length=2000)
+    image_public_id: Optional[str] = Field(default="", max_length=300)
+
+
+class CategoryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[Dict[str, str]] = None
+    blurb: Optional[Dict[str, str]] = None
+    image: Optional[str] = Field(default=None, max_length=2000)
+    image_public_id: Optional[str] = Field(default=None, max_length=300)
 
 
 @api_router.get("/admin/products")
@@ -260,6 +289,112 @@ async def get_product(product_id: str):
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
     return product
+
+
+@api_router.get("/categories")
+async def get_categories():
+    try:
+        return await category_service.list_categories(db)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Categories are temporarily unavailable")
+
+
+@api_router.get("/categories/{category_id}")
+async def get_category(category_id: str):
+    try:
+        category = await category_service.get_category(db, category_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception:
+        raise HTTPException(status_code=503, detail="Categories are temporarily unavailable")
+    if category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+    return category
+
+
+@api_router.post("/admin/categories", status_code=201)
+async def admin_create_category(payload: CategoryCreate, request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    try:
+        category = await category_service.create_category(db, payload.model_dump())
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 409 if "already exists" in detail else 422
+        raise HTTPException(status_code=status_code, detail=detail)
+    return category
+
+
+@api_router.patch("/admin/categories/{category_id}")
+async def admin_update_category(category_id: str, payload: CategoryUpdate, request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    updates = payload.model_dump(exclude_unset=True)
+    try:
+        category = await category_service.update_category(db, category_id, updates)
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 404 if "not found" in detail else 422
+        raise HTTPException(status_code=status_code, detail=detail)
+    return category
+
+
+@api_router.post("/admin/categories/upload-image")
+async def admin_upload_category_image(request: Request, file: UploadFile = File(...)):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    content_type = (file.content_type or "").lower()
+    if content_type not in cloudinary_service.ALLOWED_CONTENT_TYPES:
+        raise HTTPException(status_code=422, detail="unsupported image type")
+    data = await file.read(cloudinary_service.MAX_IMAGE_BYTES + 1)
+    if len(data) > cloudinary_service.MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="image is too large")
+    if not cloudinary_service.is_configured():
+        raise HTTPException(status_code=503, detail="image upload not configured")
+    try:
+        secure_url, public_id = cloudinary_service.upload_image(data, content_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except RuntimeError:
+        raise HTTPException(status_code=502, detail="image upload failed")
+    return {"url": secure_url, "public_id": public_id}
+
+
+class TranslationSuggestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=500)
+    source_lang: str = Field(default="EL", pattern=r"^(EL|EN)$")
+    target_lang: str = Field(default="EN", pattern=r"^(EL|EN)$")
+
+
+@api_router.post("/admin/translate/suggest")
+async def admin_suggest_translation(payload: TranslationSuggestRequest, request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    api_key = os.environ.get("DEEPL_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="translation provider not configured")
+    endpoint = os.environ.get("DEEPL_API_URL", "https://api-free.deepl.com/v2/translate").strip()
+    try:
+        response = requests.post(
+            endpoint,
+            data={
+                "text": payload.text,
+                "source_lang": payload.source_lang,
+                "target_lang": payload.target_lang,
+            },
+            headers={"Authorization": f"DeepL-Auth-Key {api_key}"},
+            timeout=10,
+        )
+    except requests.RequestException:
+        raise HTTPException(status_code=502, detail="translation provider unavailable")
+    if response.status_code >= 400:
+        raise HTTPException(status_code=502, detail="translation provider error")
+    try:
+        translated = response.json()["translations"][0]["text"]
+    except (KeyError, IndexError, ValueError):
+        raise HTTPException(status_code=502, detail="invalid translation response")
+    return {"text": translated}
 
 
 @api_router.get("/auth/csrf")
