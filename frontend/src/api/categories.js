@@ -26,20 +26,29 @@ export async function fetchCategory(categoryId) {
 }
 
 export async function createCategory(payload) {
-  const response = await api.post("/api/admin/categories", payload);
+  const csrfToken = await ensureCsrfToken();
+  const response = await api.post("/api/admin/categories", payload, {
+    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+  });
   return response.data;
 }
 
 export async function updateCategory(categoryId, payload) {
-  const response = await api.patch(`/api/admin/categories/${encodeURIComponent(categoryId)}`, payload);
+  const csrfToken = await ensureCsrfToken();
+  const response = await api.patch(`/api/admin/categories/${encodeURIComponent(categoryId)}`, payload, {
+    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+  });
   return response.data;
 }
 
 export async function suggestCategoryTranslation(text, sourceLang, targetLang) {
+  const csrfToken = await ensureCsrfToken();
   const response = await api.post("/api/admin/translate/suggest", {
     text,
     source_lang: sourceLang,
     target_lang: targetLang,
+  }, {
+    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
   });
   return response.data;
 }
