@@ -94,6 +94,15 @@ def test_upload_rejects_unconfigured_provider(monkeypatch):
     asyncio.run(run())
 
 
+def test_upload_signature_route_registered():
+    route_methods = {
+        (tuple(sorted(route.methods)), route.path)
+        for route in server.app.routes
+        if getattr(route, "methods", None)
+    }
+    assert (("POST",), "/api/admin/categories/upload-signature") in route_methods
+
+
 def test_upload_signature_requires_admin(monkeypatch):
     db = FakeDB()
     monkeypatch.setattr(server, "db", db)
