@@ -158,14 +158,13 @@ const AdminProducts = () => {
         <>
           <div className="flex flex-wrap items-center gap-3 mb-6">
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("products.search")} className="brand-input w-64" />
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="brand-input w-36">
+            <select value={category} onChange={(e) => { const value = e.target.value; setCategory(value); filtersRef.current = { query, category: value }; load(1); }} className="brand-input w-36">
               <option value="">{t("products.allCategories")}</option>
               {categories.map((item) => {
                 const name = item?.name?.[lang] || item?.name?.en || item?.name?.el || item.id;
                 return <option key={item.id} value={item.id}>{name}</option>;
               })}
             </select>
-            <button onClick={() => load(1)} className="btn-gold">{t("common.apply")}</button>
             <Link to="/admin/categories/new" className="btn-ghost-gold">{t("categories.addNew")}</Link>
           </div>
 
