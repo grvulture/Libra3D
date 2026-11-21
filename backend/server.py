@@ -360,6 +360,18 @@ async def admin_upload_category_image(request: Request, file: UploadFile = File(
     return {"url": secure_url, "public_id": public_id}
 
 
+@api_router.post("/admin/categories/upload-signature")
+async def admin_create_category_upload_signature(request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    if not cloudinary_service.is_configured():
+        raise HTTPException(status_code=503, detail="image upload not configured")
+    try:
+        return cloudinary_service.create_upload_signature()
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="image upload not configured")
+
+
 class TranslationSuggestRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=500)

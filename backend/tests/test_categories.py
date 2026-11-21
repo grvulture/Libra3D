@@ -6,6 +6,7 @@ from starlette.requests import Request
 
 import auth
 import category_service
+import cloudinary_service
 import server
 import product_service
 
@@ -192,3 +193,48 @@ def test_product_validation_accepts_db_category():
         assert "invalid category" in str(exc)
     else:
         raise AssertionError("expected invalid category")
+
+
+def test_category_create_verifies_cloudinary_upload(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    admin_token, csrf_token = asyncio.run(auth.create_session(db, admin["_id"]))
+    monkeypatch.setattr(cloudinary_service, "verify_image", lambda public_id, secure_url: ("https://res.cloudinary.com/demo/image/upload/v1/libra3d/categories/verified.png", "libra3d/categories/verified"))
+
+    payload = {
+        "name": {"el": "Νέα", "en": "New"},
+        "blurb": {"el": "Περιγραφή", "en": "Description"},
+        "image": "https://res.cloudinary.com/demo/image/upload/v1/libra3d/categories/verified.png",
+        "image_public_id": "libra3d/categories/verified",
+    }
+    request = make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token)
+    created = asyncio.run(server.admin_create_category(server.CategoryCreate(**payload), request))
+    assert created["image"].endswith("verified.png")
+    assert created["image_public_id"] == "libra3d/categories/verified"
+
+
+def test_category_create_rejects_unverified_upload(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    admin_token, csrf_token = asyncio.run(auth.create_session(db, admin["_id"]))
+
+    def fail_verify(public_id, secure_url):
+        raise ValueError("invalid upload")
+
+    monkeypatch.setattr(cloudinary_service, "verify_image", fail_verify)
+
+    payload = {
+        "name": {"el": "Νέα", "en": "New"},
+        "blurb": {"el": "Περιγραφή", "en": "Description"},
+        "image": "https://example.com/not-cloudinary.png",
+        "image_public_id": "libra3d/categories/bad",
+    }
+    request = make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token)
+    try:
+        asyncio.run(server.admin_create_category(server.CategoryCreate(**payload), request))
+    except Exception as exc:
+        assert getattr(exc, "status_code", None) == 422
+    else:
+        raise AssertionError("expected 422")

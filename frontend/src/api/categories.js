@@ -54,4 +54,35 @@ export async function uploadCategoryImage(file) {
   return response.data;
 }
 
+export async function fetchCategoryUploadSignature() {
+  const csrfToken = await ensureCsrfToken();
+  const response = await api.post("/api/admin/categories/upload-signature", null, {
+    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+  });
+  return response.data;
+}
+
+export async function uploadCategoryImageDirect(file) {
+  const signature = await fetchCategoryUploadSignature();
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("api_key", signature.api_key);
+  formData.append("timestamp", signature.timestamp);
+  formData.append("signature", signature.signature);
+  formData.append("folder", signature.folder);
+  formData.append("public_id", signature.public_id);
+  const response = await fetch(signature.upload_url, {
+    method: "POST",
+    body: formData,
+  });
+  if (!response.ok) {
+    throw new Error("Cloudinary upload failed");
+  }
+  const result = await response.json();
+  if (!result.secure_url || !result.public_id) {
+    throw new Error("Invalid Cloudinary response");
+  }
+  return { url: result.secure_url, public_id: result.public_id };
+}
+
 export { API_BASE_URL };

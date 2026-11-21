@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
-import { createCategory, suggestCategoryTranslation, uploadCategoryImage } from "../api/categories";
+import { createCategory, suggestCategoryTranslation, uploadCategoryImageDirect } from "../api/categories";
 
 const emptyForm = {
   nameEl: "",
@@ -60,7 +60,7 @@ const AdminCategories = () => {
     setError("");
     setUploadingImage(true);
     try {
-      const result = await uploadCategoryImage(file);
+      const result = await uploadCategoryImageDirect(file);
       setField("image", result.url || "");
       setField("image_public_id", result.public_id || "");
     } catch (err) {

@@ -16,6 +16,7 @@ ALLOWED_CONTENT_TYPES = {
     "image/webp": "webp",
     "image/gif": "gif",
 }
+ALLOWED_FORMATS = {"jpg", "jpeg", "png", "webp", "gif"}
 
 
 def is_configured() -> bool:
@@ -41,7 +42,6 @@ def validate_image_bytes(data: bytes, content_type: str) -> str:
         raise ValueError("image is too large")
     if content_type not in ALLOWED_CONTENT_TYPES:
         raise ValueError("unsupported image type")
-    # Validate actual image content via magic bytes.
     if data.startswith(b"\xff\xd8\xff"):
         detected = "image/jpeg"
     elif data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -62,14 +62,44 @@ def _sign(params: Dict[str, str], api_secret: str) -> str:
     return hashlib.sha1((payload + api_secret).encode("utf-8")).hexdigest()
 
 
+def _folder() -> str:
+    folder = _config()["folder"]
+    if not folder.startswith("libra3d/"):
+        folder = ALLOWED_FOLDERS
+    return folder
+
+
+def create_upload_signature() -> Dict[str, object]:
+    if not is_configured():
+        raise RuntimeError("cloudinary not configured")
+    config = _config()
+    folder = _folder()
+    public_id = f"{folder}/{uuid.uuid4().hex}"
+    timestamp = str(int(time.time()))
+    params = {
+        "folder": folder,
+        "public_id": public_id,
+        "timestamp": timestamp,
+    }
+    signature = _sign(params, config["api_secret"])
+    return {
+        "cloud_name": config["cloud_name"],
+        "api_key": config["api_key"],
+        "timestamp": timestamp,
+        "signature": signature,
+        "folder": folder,
+        "public_id": public_id,
+        "upload_url": f"https://api.cloudinary.com/v1_1/{config['cloud_name']}/image/upload",
+        "max_bytes": MAX_IMAGE_BYTES,
+    }
+
+
 def upload_image(data: bytes, content_type: str) -> Tuple[str, str]:
     if not is_configured():
         raise RuntimeError("cloudinary not configured")
     validate_image_bytes(data, content_type)
     config = _config()
-    folder = config["folder"]
-    if not folder.startswith("libra3d/"):
-        folder = ALLOWED_FOLDERS
+    folder = _folder()
     public_id = f"{folder}/{uuid.uuid4().hex}"
     timestamp = str(int(time.time()))
     params = {
@@ -104,6 +134,43 @@ def upload_image(data: bytes, content_type: str) -> Tuple[str, str]:
     if not secure_url.startswith("https://res.cloudinary.com/"):
         raise RuntimeError("invalid cloudinary url")
     return secure_url, returned_public_id
+
+
+def verify_image(public_id: str, secure_url: str) -> Tuple[str, str]:
+    if not is_configured():
+        raise RuntimeError("cloudinary not configured")
+    if not public_id or not secure_url:
+        raise ValueError("missing image verification data")
+    folder = _folder()
+    if not public_id.startswith(f"{folder}/"):
+        raise ValueError("image is outside the permitted folder")
+    config = _config()
+    url = f"https://api.cloudinary.com/v1_1/{config['cloud_name']}/resources/image/upload/{public_id}"
+    try:
+        response = requests.get(url, auth=(config["api_key"], config["api_secret"]), timeout=15)
+    except requests.RequestException as exc:
+        raise RuntimeError("cloudinary request failed") from exc
+    if response.status_code >= 400:
+        raise RuntimeError("cloudinary verification failed")
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise RuntimeError("invalid cloudinary response") from exc
+    if payload.get("resource_type") != "image":
+        raise ValueError("uploaded asset is not an image")
+    if payload.get("public_id") != public_id:
+        raise ValueError("cloudinary public id mismatch")
+    if payload.get("secure_url") != secure_url:
+        raise ValueError("cloudinary secure url mismatch")
+    returned_url = payload.get("secure_url")
+    if not isinstance(returned_url, str) or not returned_url.startswith("https://res.cloudinary.com/"):
+        raise ValueError("invalid cloudinary url")
+    image_format = str(payload.get("format") or "").lower()
+    if image_format not in ALLOWED_FORMATS:
+        raise ValueError("unsupported image format")
+    if int(payload.get("bytes") or 0) > MAX_IMAGE_BYTES or int(payload.get("bytes") or 0) <= 0:
+        raise ValueError("image size is invalid")
+    return returned_url, public_id
 
 
 def delete_asset(public_id: str) -> None:

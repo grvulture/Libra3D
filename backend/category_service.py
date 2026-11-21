@@ -127,6 +127,11 @@ async def create_category(db, payload: Dict[str, Any]) -> Dict[str, Any]:
     image_public_id = str(data.get("image_public_id") or "").strip()
     if len(image_public_id) > 300:
         raise ValueError("image public id is too long")
+    if image_public_id:
+        try:
+            image, image_public_id = cloudinary_service.verify_image(image_public_id, image)
+        except (ValueError, RuntimeError) as exc:
+            raise ValueError("invalid image upload")
     doc = {
         "id": category_id,
         "name": name,
@@ -154,12 +159,25 @@ async def update_category(db, category_id: str, updates: Dict[str, Any]) -> Dict
         if len(image) > 2000:
             raise ValueError("image url is too long")
         data["image"] = image
+    if "image" in updates and updates["image"] is not None and "image_public_id" not in updates:
+        data["image_public_id"] = ""
     if "image_public_id" in updates and updates["image_public_id"] is not None:
         new_public_id = str(updates["image_public_id"]).strip()
         if len(new_public_id) > 300:
             raise ValueError("image public id is too long")
-        data["image_public_id"] = new_public_id
-        if old_public_id and old_public_id != new_public_id:
+        if new_public_id:
+            image_value = data.get("image", updates.get("image", existing.get("image", "")))
+            if image_value is None:
+                image_value = existing.get("image", "")
+            try:
+                verified_url, verified_public_id = cloudinary_service.verify_image(new_public_id, str(image_value).strip())
+            except (ValueError, RuntimeError):
+                raise ValueError("invalid image upload")
+            data["image"] = verified_url
+            data["image_public_id"] = verified_public_id
+        else:
+            data["image_public_id"] = ""
+        if old_public_id and old_public_id != data.get("image_public_id", "") and data.get("image_public_id", ""):
             cloudinary_service.delete_asset(old_public_id)
     if data:
         await db.categories.update_one({"id": category_id}, {"$set": data})

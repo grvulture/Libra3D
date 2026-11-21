@@ -21,9 +21,10 @@ class FakeCollection:
         return None
 
     async def insert_one(self, doc):
+        import uuid
         new_doc = dict(doc)
         if "_id" not in new_doc:
-            new_doc["_id"] = "1"
+            new_doc["_id"] = str(uuid.uuid4())
         self.docs.append(new_doc)
         return type("Result", (), {"inserted_id": new_doc["_id"]})()
 
@@ -85,6 +86,67 @@ def test_upload_rejects_unconfigured_provider(monkeypatch):
         request = make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token)
         try:
             await server.admin_upload_category_image(request, upload)
+        except Exception as exc:
+            assert getattr(exc, "status_code", None) == 503
+        else:
+            raise AssertionError("expected 503")
+
+    asyncio.run(run())
+
+
+def test_upload_signature_requires_admin(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    support = asyncio.run(create_user(db, "support@example.com", "password123456", "support"))
+    support_token, csrf_token = asyncio.run(auth.create_session(db, support["_id"]))
+    monkeypatch.setattr(cloudinary_service, "is_configured", lambda: True)
+    monkeypatch.setattr(cloudinary_service, "create_upload_signature", lambda: {
+        "cloud_name": "demo",
+        "api_key": "key",
+        "timestamp": "123",
+        "signature": "sig",
+        "folder": "libra3d/categories",
+        "public_id": "libra3d/categories/abc",
+        "upload_url": "https://api.cloudinary.com/v1_1/demo/image/upload",
+        "max_bytes": 5 * 1024 * 1024,
+    })
+
+    async def run_support():
+        request = make_request(cookies={auth.SESSION_COOKIE_NAME: support_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token)
+        try:
+            await server.admin_create_category_upload_signature(request)
+        except Exception as exc:
+            assert getattr(exc, "status_code", None) == 403
+        else:
+            raise AssertionError("expected 403")
+
+    asyncio.run(run_support())
+
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    admin_token, admin_csrf = asyncio.run(auth.create_session(db, admin["_id"]))
+
+    async def run_admin():
+        request = make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: admin_csrf}, csrf=admin_csrf)
+        result = await server.admin_create_category_upload_signature(request)
+        assert result["folder"] == "libra3d/categories"
+        assert result["public_id"].startswith("libra3d/categories/")
+        assert "api_secret" not in result
+        assert result["max_bytes"] == 5 * 1024 * 1024
+
+    asyncio.run(run_admin())
+
+
+def test_upload_signature_unconfigured(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    admin_token, csrf_token = asyncio.run(auth.create_session(db, admin["_id"]))
+    monkeypatch.setattr(cloudinary_service, "is_configured", lambda: False)
+
+    async def run():
+        request = make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token)
+        try:
+            await server.admin_create_category_upload_signature(request)
         except Exception as exc:
             assert getattr(exc, "status_code", None) == 503
         else:
