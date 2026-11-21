@@ -1,9 +1,8 @@
-version: "3.9"
 services:
   web:
     build:
       context: ./backend
-    container_name: cryptobot_web
+    container_name: libra3d_web
     restart: unless-stopped
     env_file:
       - .env
