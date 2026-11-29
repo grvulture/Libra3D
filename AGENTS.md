@@ -11,8 +11,8 @@ Project root: `/home/grvulture/projects/libra3d`
 
 ## Implementation status
 
-- Products, admin authentication, support tickets, and orders are connected to the FastAPI/MongoDB backend.
-- Admin dashboard, product management, order management, and ticket management are implemented for authorized roles.
+- Products, categories, admin authentication, support tickets, and orders are connected to the FastAPI/MongoDB backend.
+- Admin dashboard, product management, category management, order management, and ticket management are implemented for authorized roles.
 - Checkout persists orders with server-calculated totals.
 - Informational/showcase pages and the dashboard's mock revenue/request data remain prototype content.
 
@@ -72,7 +72,9 @@ Frontend:
 All API routes use the `/api` prefix.
 
 - Public/product: `GET /api/products`, `GET /api/products/{product_id}`
+- Public/categories: `GET /api/categories`, `GET /api/categories/{category_id}`
 - Auth/session: `/api/auth/csrf`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `POST /api/auth/password`
+- Admin categories: `POST /api/admin/categories`, `PATCH /api/admin/categories/{category_id}`, `POST /api/admin/categories/upload-signature` (admin only)
 - Admin products: `/api/admin/products` (GET, POST, PATCH)
 - Tickets: public ticket creation/access endpoints and admin/support ticket endpoints under `/api/admin/tickets`
 - Orders: `POST /api/orders`; admin order endpoints under `/api/admin/orders`
@@ -97,6 +99,15 @@ Products:
   - Apply: `cd backend && ./venv/bin/python seed_products.py --apply`
 - Admin product management uses `/api/admin/products`; product changes update the same MongoDB collection read by `/api/products`.
 - The initial import inserted 8 products. Reruns are idempotent and skip existing documents.
+
+Categories:
+- Category records live in the MongoDB `categories` collection with bilingual `name` and `blurb` objects (`{ el, en }`) plus an image URL/public ID.
+- Storefront category lists, names, blurbs, and filters use `/api/categories` in the active language; loading/error/empty states are handled in the UI.
+- Admin-only endpoints create and update categories: `POST /api/admin/categories`, `PATCH /api/admin/categories/{category_id}`. Support users are denied.
+- Category IDs are stable slugs and remain compatible with product `category` fields and historical order/product references.
+- Idempotent seed: `backend/seed_categories.py` reads `backend/categories_seed.json`; dry run by default, `--apply` inserts only missing IDs and does not overwrite admin edits.
+- Category images may be entered as URLs or uploaded through an admin-authorized signed direct-to-Cloudinary flow. The backend verifies the Cloudinary asset before persisting its secure URL and `public_id`; only those values are stored in MongoDB.
+- Replaced Libra3D-owned Cloudinary assets are deleted only when a verified replacement public ID differs from the previous one.
 
 Orders:
 - Checkout calls `POST /api/orders`; prices, shipping, and totals are calculated from MongoDB product data.
@@ -127,6 +138,14 @@ Seed products:
 cd backend
 ./venv/bin/python seed_products.py
 ./venv/bin/python seed_products.py --apply
+```
+
+Seed categories:
+
+```bash
+cd backend
+./venv/bin/python seed_categories.py
+./venv/bin/python seed_categories.py --apply
 ```
 
 Bootstrap initial admins (one-time; prompts securely; refuses if admins exist):
@@ -171,5 +190,6 @@ npm run build
 - Payment processing is not integrated; no card data is collected or stored.
 - SMTP delivery is not claimed to be verified unless provider settings are configured.
 - Support account management is CLI-only; no management UI exists.
-- Categories are validated against a backend allowlist matching frontend constants.
-- No image upload pipeline exists; images are URL references.
+- Category IDs are validated against the MongoDB `categories` collection; legacy IDs remain compatible during migration.
+- Category images may be entered as URLs or uploaded through the admin-authorized signed Cloudinary flow. Direct browser-to-Cloudinary uploads use backend-issued signatures and backend asset verification; the API secret remains server-side.
+- DeepL translation assistance is not an operational storefront/admin feature unless `DEEPL_API_KEY` is configured and verified; the admin category form always allows manual bilingual entry.

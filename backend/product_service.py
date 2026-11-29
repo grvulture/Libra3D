@@ -1,9 +1,15 @@
+import os
 import re
+import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import category_service
 
 ALLOWED_CATEGORIES = category_service.LEGACY_CATEGORY_IDS
+
+BEST_SELLER_MIN_SOLD_QUANTITY = int(os.environ.get("PRODUCT_BEST_SELLER_MIN_SOLD_QUANTITY", "10"))
+NEW_PRODUCT_DAYS = int(os.environ.get("PRODUCT_NEW_DAYS", "30"))
 
 
 async def validate_category(db, category: str) -> str:
@@ -12,6 +18,98 @@ async def validate_category(db, category: str) -> str:
 
 def _safe_regex(value: str) -> str:
     return re.escape(value[:100])
+
+
+def slugify(value: str) -> str:
+    return category_service.slugify(value)
+
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+
+async def _unique_product_id(db, base: str) -> str:
+    base = base or "product"
+    candidate = base
+    suffix = 2
+    while await db.products.find_one({"id": candidate}, {"_id": 1}) is not None:
+        candidate = f"{base}-{suffix}"
+        suffix += 1
+    return candidate
+
+
+def _clean_materials(value: Any) -> List[str]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    return []
+
+
+async def sold_quantity_map(db) -> Dict[str, int]:
+    result: Dict[str, int] = {}
+    orders_collection = getattr(db, "orders", None)
+    if orders_collection is None:
+        return result
+    try:
+        cursor = orders_collection.find({"status": {"$ne": "cancelled"}}, {"_id": 0, "items": 1})
+        orders = await cursor.to_list(100000)
+    except Exception:
+        return result
+    for order in orders or []:
+        for item in order.get("items") or []:
+            pid = item.get("product_id")
+            if not pid:
+                continue
+            try:
+                qty = int(item.get("quantity") or 0)
+            except (TypeError, ValueError):
+                qty = 0
+            result[pid] = result.get(pid, 0) + qty
+    return result
+
+
+def _parse_datetime(value: Any) -> Optional[datetime]:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, str):
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def _is_new(created_at: Any) -> bool:
+    dt = _parse_datetime(created_at)
+    if dt is None:
+        return False
+    return dt >= datetime.now(timezone.utc) - timedelta(days=NEW_PRODUCT_DAYS)
+
+
+async def enrich_products(db, products: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    quantities = await sold_quantity_map(db)
+    enriched = []
+    for product in products or []:
+        item = dict(product)
+        pid = item.get("id")
+        sold = quantities.get(pid, 0) if pid is not None else 0
+        item["sold_quantity"] = sold
+        if BEST_SELLER_MIN_SOLD_QUANTITY > 0:
+            item["bestSeller"] = sold >= BEST_SELLER_MIN_SOLD_QUANTITY
+        else:
+            item["bestSeller"] = False
+        item["new"] = _is_new(item.get("created_at"))
+        enriched.append(item)
+    return enriched
 
 
 async def list_products(
@@ -49,17 +147,42 @@ async def list_products(
         .limit(page_size)
     )
     items = await cursor.to_list(page_size)
+    items = await enrich_products(db, items)
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
 async def create_product(db, payload: Dict[str, Any]):
-    data = dict(payload)
+    data = dict(payload or {})
+    for key in ("bestSeller", "new", "sold_quantity"):
+        data.pop(key, None)
+    data.pop("created_at", None)
     await validate_category(db, data["category"])
+    if not data.get("id"):
+        data["id"] = await _unique_product_id(db, slugify(str(data.get("name") or "")))
+    else:
+        data["id"] = str(data["id"]).strip()
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", data["id"]):
+            raise ValueError("invalid product id")
     existing = await db.products.find_one({"id": data["id"]}, {"_id": 1})
     if existing is not None:
         raise ValueError("product id already exists")
+    materials = _clean_materials(data.get("materials"))
+    data["materials"] = materials
+    if not data.get("material"):
+        data["material"] = materials[0] if materials else ""
+    if not isinstance(data.get("colors"), list):
+        data["colors"] = _clean_materials(data.get("colors"))
+    else:
+        data["colors"] = [str(item).strip() for item in data["colors"] if str(item).strip()]
+    if not isinstance(data.get("images"), list):
+        data["images"] = []
+    else:
+        data["images"] = [str(item).strip() for item in data["images"] if str(item).strip()]
+    data["created_at"] = utcnow()
     await db.products.insert_one(data)
-    return await db.products.find_one({"id": data["id"]}, {"_id": 0})
+    product = await db.products.find_one({"id": data["id"]}, {"_id": 0})
+    enriched = await enrich_products(db, [product])
+    return enriched[0]
 
 
 async def update_product(db, product_id: str, updates: Dict[str, Any]):
@@ -67,16 +190,41 @@ async def update_product(db, product_id: str, updates: Dict[str, Any]):
         product = await db.products.find_one({"id": product_id}, {"_id": 0})
         if product is None:
             raise ValueError("product not found")
-        return product
+        enriched = await enrich_products(db, [product])
+        return enriched[0]
     data = dict(updates)
-    if "category" in data:
+    for key in ("bestSeller", "new", "sold_quantity", "created_at", "id"):
+        data.pop(key, None)
+    if "category" in data and data["category"] is not None:
         await validate_category(db, data["category"])
     result = await db.products.find_one({"id": product_id}, {"_id": 1})
     if result is None:
         raise ValueError("product not found")
-    await db.products.update_one({"id": product_id}, {"$set": data})
-    return await db.products.find_one({"id": product_id}, {"_id": 0})
+    if "materials" in data:
+        materials = _clean_materials(data.get("materials"))
+        data["materials"] = materials
+        if "material" not in data:
+            data["material"] = materials[0] if materials else ""
+    if "colors" in data and data["colors"] is not None:
+        if not isinstance(data["colors"], list):
+            data["colors"] = _clean_materials(data["colors"])
+        else:
+            data["colors"] = [str(item).strip() for item in data["colors"] if str(item).strip()]
+    if "images" in data and data["images"] is not None:
+        if not isinstance(data["images"], list):
+            data["images"] = []
+        else:
+            data["images"] = [str(item).strip() for item in data["images"] if str(item).strip()]
+    if data:
+        await db.products.update_one({"id": product_id}, {"$set": data})
+    product = await db.products.find_one({"id": product_id}, {"_id": 0})
+    enriched = await enrich_products(db, [product])
+    return enriched[0]
 
 
 async def get_product(db, product_id: str):
-    return await db.products.find_one({"id": product_id}, {"_id": 0})
+    product = await db.products.find_one({"id": product_id}, {"_id": 0})
+    if product is None:
+        return None
+    enriched = await enrich_products(db, [product])
+    return enriched[0]

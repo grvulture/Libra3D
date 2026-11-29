@@ -4,7 +4,7 @@ import hmac
 import os
 import time
 import uuid
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 import requests
 
@@ -62,18 +62,21 @@ def _sign(params: Dict[str, str], api_secret: str) -> str:
     return hashlib.sha1((payload + api_secret).encode("utf-8")).hexdigest()
 
 
-def _folder() -> str:
-    folder = _config()["folder"]
-    if not folder.startswith("libra3d/"):
-        folder = ALLOWED_FOLDERS
-    return folder
+def _folder(folder: Optional[str] = None) -> str:
+    if folder:
+        candidate = folder.strip()
+    else:
+        candidate = _config()["folder"]
+    if not candidate.startswith("libra3d/"):
+        candidate = ALLOWED_FOLDERS
+    return candidate
 
 
-def create_upload_signature() -> Dict[str, object]:
+def create_upload_signature(folder: Optional[str] = None) -> Dict[str, object]:
     if not is_configured():
         raise RuntimeError("cloudinary not configured")
     config = _config()
-    folder = _folder()
+    folder = _folder(folder)
     public_id = f"{folder}/{uuid.uuid4().hex}"
     timestamp = str(int(time.time()))
     params = {
@@ -94,12 +97,12 @@ def create_upload_signature() -> Dict[str, object]:
     }
 
 
-def upload_image(data: bytes, content_type: str) -> Tuple[str, str]:
+def upload_image(data: bytes, content_type: str, folder: Optional[str] = None) -> Tuple[str, str]:
     if not is_configured():
         raise RuntimeError("cloudinary not configured")
     validate_image_bytes(data, content_type)
     config = _config()
-    folder = _folder()
+    folder = _folder(folder)
     public_id = f"{folder}/{uuid.uuid4().hex}"
     timestamp = str(int(time.time()))
     params = {
@@ -136,12 +139,12 @@ def upload_image(data: bytes, content_type: str) -> Tuple[str, str]:
     return secure_url, returned_public_id
 
 
-def verify_image(public_id: str, secure_url: str) -> Tuple[str, str]:
+def verify_image(public_id: str, secure_url: str, folder: Optional[str] = None) -> Tuple[str, str]:
     if not is_configured():
         raise RuntimeError("cloudinary not configured")
     if not public_id or not secure_url:
         raise ValueError("missing image verification data")
-    folder = _folder()
+    folder = _folder(folder)
     if not public_id.startswith(f"{folder}/"):
         raise ValueError("image is outside the permitted folder")
     config = _config()

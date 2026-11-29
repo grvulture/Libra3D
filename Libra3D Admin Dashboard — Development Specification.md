@@ -46,11 +46,11 @@ Do not build chat integration now, but keep ticket/message boundaries extensible
 
 - Create/edit forms should match the actual model and storefront needs (at least title/name, description, price/currency, category, image references, and availability/status as applicable), with client and server validation.
 
-- Show categories and allow selection. Add category CRUD only if warranted by existing model; avoid duplicate sources of truth.
+- Show categories and allow selection. Category records are now stored in MongoDB with bilingual Greek/English names and blurbs; storefront category lists, filters, names, and blurbs use `/api/categories`. Category CRUD is implemented for admins; support users are denied. Category IDs are stable slugs compatible with product references.
 
-- Preserve existing product retrieval integration. Determine whether its backend source is static/mock or MongoDB. Admin edits must update the source used by the storefront so changes appear there. Include loading/error/empty states.
+- Preserve existing product retrieval integration. Admin edits update the MongoDB collections used by storefront retrieval, so changes appear there. Include loading/error/empty states.
 
-- Inspect image conventions and propose a safe first iteration. Do not add public uploads without explicit validation/storage decisions.
+- Category images may be entered as URLs or uploaded through an admin-authorized signed direct-to-Cloudinary flow. The backend verifies the Cloudinary asset before persisting its secure URL and `public_id`; only those values are stored in MongoDB. Replaced Libra3D-owned assets are deleted only when a verified replacement public ID differs. DeepL translation suggestions are optional and must not be described as available unless configured and verified.
 
 ## **5. Orders**
 
@@ -123,7 +123,7 @@ Do not build chat integration now, but keep ticket/message boundaries extensible
 - Stage 0 — Reconnaissance and plan: complete.
 - Stage 1 — Backend authentication and role foundation: complete, including shared users collection, bootstrap, sessions, CSRF, rate limiting, and password change.
 - Stage 2 — Support-ticket vertical slice: complete, including persisted tickets/messages, guest access links, admin/support ticket management, and notification persistence/retry.
-- Stage 3 — Product vertical slice: complete, including admin product CRUD over the MongoDB-backed product catalogue.
+- Stage 3 — Product/category vertical slice: complete, including admin product CRUD over the MongoDB-backed product catalogue, bilingual MongoDB-backed category management, admin category creation, and admin-authorized signed direct-to-Cloudinary category image uploads with backend verification.
 - Stage 4 — Order vertical slice: complete, including persisted checkout orders, server-side totals, and admin order management.
 - Stage 5 — Hardening/handoff: complete for implemented scope, including request deduplication, timing/index hardening, and documentation.
 
@@ -139,7 +139,8 @@ Deferred work:
 - Support-user management UI.
 - Password reset/recovery and admin-forced password changes.
 - Real MongoDB integration/concurrency tests.
-- Image upload pipeline.
+- Category deletion and category ID changes (not implemented; requires a safe policy for products referencing a category).
+- DeepL translation suggestions (optional; not operational unless configured and verified).
 
 ## **9. Acceptance criteria**
 

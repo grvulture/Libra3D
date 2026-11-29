@@ -123,32 +123,32 @@ class Product(BaseModel):
     reviews: int = 0
     bestSeller: bool = False
     inStock: bool = True
-    material: str
+    material: str = ""
     materials: List[str] = []
     colors: List[str] = []
     dimensions: str = ""
     description: str = ""
     images: List[str] = []
     new: bool = False
+    created_at: Optional[datetime] = None
+    sold_quantity: int = 0
 
 class ProductCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    id: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    id: Optional[str] = Field(default=None, min_length=1, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     name: str = Field(min_length=1, max_length=200)
     category: str
     price: float = Field(ge=0, le=1000000)
     rating: float = Field(default=0, ge=0, le=5)
     reviews: int = Field(default=0, ge=0)
-    bestSeller: bool = False
     inStock: bool = True
-    material: str = Field(min_length=1, max_length=80)
+    material: str = Field(default="", max_length=80)
     materials: List[str] = Field(default_factory=list, max_length=20)
     colors: List[str] = Field(default_factory=list, max_length=20)
     dimensions: str = Field(default="", max_length=120)
     description: str = Field(default="", max_length=10000)
     images: List[str] = Field(default_factory=list, max_length=20)
-    new: bool = False
 
 
 class ProductUpdate(BaseModel):
@@ -159,15 +159,13 @@ class ProductUpdate(BaseModel):
     price: Optional[float] = Field(default=None, ge=0, le=1000000)
     rating: Optional[float] = Field(default=None, ge=0, le=5)
     reviews: Optional[int] = Field(default=None, ge=0)
-    bestSeller: Optional[bool] = None
     inStock: Optional[bool] = None
-    material: Optional[str] = Field(default=None, min_length=1, max_length=80)
+    material: Optional[str] = Field(default=None, max_length=80)
     materials: Optional[List[str]] = Field(default=None, max_length=20)
     colors: Optional[List[str]] = Field(default=None, max_length=20)
     dimensions: Optional[str] = Field(default=None, max_length=120)
     description: Optional[str] = Field(default=None, max_length=10000)
     images: Optional[List[str]] = Field(default=None, max_length=20)
-    new: Optional[bool] = None
 
 
 class LocalizedText(BaseModel):
@@ -277,7 +275,7 @@ async def get_products():
         products = await db.products.find({}, {"_id": 0}).to_list(10000)
     except Exception:
         raise HTTPException(status_code=503, detail="Products are temporarily unavailable")
-    return products
+    return await product_service.enrich_products(db, products)
 
 
 @api_router.get("/products/{product_id}", response_model=Product)
@@ -288,7 +286,8 @@ async def get_product(product_id: str):
         raise HTTPException(status_code=503, detail="Products are temporarily unavailable")
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    return product
+    enriched = await product_service.enrich_products(db, [product])
+    return enriched[0]
 
 
 @api_router.get("/categories")
@@ -368,6 +367,39 @@ async def admin_create_category_upload_signature(request: Request):
         raise HTTPException(status_code=503, detail="image upload not configured")
     try:
         return cloudinary_service.create_upload_signature()
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="image upload not configured")
+
+
+@api_router.post("/admin/products/upload-image")
+async def admin_upload_product_image(request: Request, file: UploadFile = File(...)):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    content_type = (file.content_type or "").lower()
+    if content_type not in cloudinary_service.ALLOWED_CONTENT_TYPES:
+        raise HTTPException(status_code=422, detail="unsupported image type")
+    data = await file.read(cloudinary_service.MAX_IMAGE_BYTES + 1)
+    if len(data) > cloudinary_service.MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="image is too large")
+    if not cloudinary_service.is_configured():
+        raise HTTPException(status_code=503, detail="image upload not configured")
+    try:
+        secure_url, public_id = cloudinary_service.upload_image(data, content_type, folder="libra3d/products")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except RuntimeError:
+        raise HTTPException(status_code=502, detail="image upload failed")
+    return {"url": secure_url, "public_id": public_id}
+
+
+@api_router.post("/admin/products/upload-signature")
+async def admin_create_product_upload_signature(request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    if not cloudinary_service.is_configured():
+        raise HTTPException(status_code=503, detail="image upload not configured")
+    try:
+        return cloudinary_service.create_upload_signature(folder="libra3d/products")
     except RuntimeError:
         raise HTTPException(status_code=503, detail="image upload not configured")
 

@@ -50,7 +50,8 @@ def test_get_products_returns_documents(monkeypatch):
     docs = [{"id": "p1", "name": "Product", "category": "home-decor", "price": 10, "material": "PLA"}]
     monkeypatch.setattr(server, "db", FakeDB(FakeCollection(docs)))
     result = asyncio.run(server.get_products())
-    assert result == docs
+    assert result[0]['id'] == 'p1'
+    assert result[0]['bestSeller'] is False
 
 
 def test_get_products_database_error(monkeypatch):

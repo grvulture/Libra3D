@@ -1,6 +1,6 @@
 # Libra3D — 3D Printing Marketplace
 
-Premium e-commerce marketplace prototype for **LIBRA 3D PRINTING**, a Greece-based studio. Customers browse, filter, view and buy 3D-printed products; submit custom-print briefs; and check out. Frontend is a React showcase/vitrine backed by mocked data; a FastAPI + MongoDB backend template ships alongside but is not yet wired to the UI.
+Premium e-commerce marketplace prototype for **LIBRA 3D PRINTING**, a Greece-based studio. Customers browse, filter, view and buy 3D-printed products; submit custom-print briefs; and check out. The React storefront is backed by a FastAPI/MongoDB backend for products, categories, orders, tickets, authentication, and admin operations.
 
 ## Description
 
@@ -60,7 +60,7 @@ npm start
 
 ### Environment
 
-`backend/.env` must define `MONGO_URL`, `DB_NAME`, `CORS_ORIGINS`. Never commit or share it.
+`backend/.env` must define `MONGO_URL`, `DB_NAME`, and `CORS_ORIGINS`. Optional provider settings include SMTP, `DEEPL_API_KEY`/`DEEPL_API_URL`, and Cloudinary (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_UPLOAD_FOLDER`). Frontend uses `REACT_APP_API_URL` (defaults to `http://localhost:8000`). Never commit or share `.env` values.
 
 ## Features
 
@@ -68,7 +68,7 @@ npm start
 
 - Shop: 6 filter dimensions (Category, Material, Price, Color, Availability, Rating) + 4-way sort + URL category param + currency-aware price filter
 
-- 7 category cards: Home Decor, Desk Accessories, Miniatures & Models, Replacement Parts, Tools & Gadgets, Gifts, Custom Prints
+- Category browsing from MongoDB, with bilingual category names/blurbs and admin-managed category images (URLs or Cloudinary uploads)
 
 - Product detail: image gallery, color/qty selectors, tabs, related products
 
@@ -80,7 +80,7 @@ npm start
 
 - Contact form, About, Admin dashboard mockup (stats, charts, tables)
 
-- Footer with logo, links, contact, socials
+- Footer with logo, links, contact, socials, and AXXIS.dev credit
 
 - Bilingual i18n (EN/EL) + multi-currency (EUR/USD); default Greek + EUR
 

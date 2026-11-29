@@ -3,24 +3,18 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
 import { useCategories } from "../hooks/useCategories";
-import { fetchAdminProducts, createAdminProduct, updateAdminProduct } from "../api/adminProducts";
+import { fetchAdminProducts, createAdminProduct, updateAdminProduct, uploadProductImageDirect } from "../api/adminProducts";
 
 const emptyForm = {
-  id: "",
   name: "",
   category: "",
   price: "",
-  rating: "",
-  reviews: "",
-  bestSeller: false,
   inStock: true,
-  material: "",
   materials: "",
   colors: "",
   dimensions: "",
   description: "",
-  images: "",
-  new: false,
+  images: [],
 };
 
 const AdminProducts = () => {
@@ -42,6 +36,8 @@ const AdminProducts = () => {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const filtersRef = useRef({ query, category });
   useEffect(() => {
     filtersRef.current = { query, category };
@@ -86,31 +82,51 @@ const AdminProducts = () => {
 
   const splitList = (value) => value.split(",").map((item) => item.trim()).filter(Boolean);
 
+  const handleImageUpload = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+    setUploadError("");
+    setUploadingImages(true);
+    try {
+      const results = [];
+      for (const file of files) {
+        const result = await uploadProductImageDirect(file);
+        if (result?.url) results.push(result.url);
+      }
+      setForm((current) => ({ ...current, images: [...current.images, ...results] }));
+    } catch (err) {
+      setUploadError(err?.response?.data?.detail || err?.message || tRef.current("products.errors.save"));
+    } finally {
+      setUploadingImages(false);
+      event.target.value = "";
+    }
+  };
+
+  const removeImage = (index) => {
+    setForm((current) => ({
+      ...current,
+      images: current.images.filter((_, i) => i !== index),
+    }));
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     setSaving(true);
     setError("");
     try {
       const payload = {
-        id: form.id.trim(),
         name: form.name.trim(),
         category: form.category,
         price: Number(form.price),
-        rating: form.rating === "" ? 0 : Number(form.rating),
-        reviews: form.reviews === "" ? 0 : Number(form.reviews),
-        bestSeller: form.bestSeller,
         inStock: form.inStock,
-        material: form.material.trim(),
         materials: splitList(form.materials),
         colors: splitList(form.colors),
         dimensions: form.dimensions.trim(),
         description: form.description.trim(),
-        images: splitList(form.images),
-        new: form.new,
+        images: form.images,
       };
       if (editingId) {
-        const { id, ...updates } = payload;
-        await updateAdminProduct(editingId, updates);
+        await updateAdminProduct(editingId, payload);
       } else {
         await createAdminProduct(payload);
       }
@@ -129,21 +145,15 @@ const AdminProducts = () => {
   const editProduct = (product) => {
     setEditingId(product.id);
     setForm({
-      id: product.id,
       name: product.name || "",
       category: product.category || categories[0]?.id || "",
       price: String(product.price ?? ""),
-      rating: String(product.rating ?? ""),
-      reviews: String(product.reviews ?? ""),
-      bestSeller: Boolean(product.bestSeller),
       inStock: Boolean(product.inStock),
-      material: product.material || "",
       materials: (product.materials || []).join(", "),
       colors: (product.colors || []).join(", "),
       dimensions: product.dimensions || "",
       description: product.description || "",
-      images: (product.images || []).join(", "),
-      new: Boolean(product.new),
+      images: Array.isArray(product.images) ? product.images : [],
     });
   };
 
@@ -222,10 +232,6 @@ const AdminProducts = () => {
         <h2 className="font-heading font-bold text-xl text-white">{editingId ? t("products.editProduct") : t("products.createProduct")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <label className="block">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.id")}</div>
-            <input value={form.id} onChange={(e) => setField("id", e.target.value)} disabled={Boolean(editingId)} className="brand-input" />
-          </label>
-          <label className="block">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.name")}</div>
             <input value={form.name} onChange={(e) => setField("name", e.target.value)} className="brand-input" />
           </label>
@@ -243,10 +249,6 @@ const AdminProducts = () => {
             <input value={form.price} onChange={(e) => setField("price", e.target.value)} className="brand-input" />
           </label>
           <label className="block">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.material")}</div>
-            <input value={form.material} onChange={(e) => setField("material", e.target.value)} className="brand-input" />
-          </label>
-          <label className="block">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.materials")}</div>
             <input value={form.materials} onChange={(e) => setField("materials", e.target.value)} className="brand-input" />
           </label>
@@ -255,42 +257,46 @@ const AdminProducts = () => {
             <input value={form.colors} onChange={(e) => setField("colors", e.target.value)} className="brand-input" />
           </label>
           <label className="block">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.images")}</div>
-            <input value={form.images} onChange={(e) => setField("images", e.target.value)} className="brand-input" />
-          </label>
-          <label className="block">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.dimensions")}</div>
             <input value={form.dimensions} onChange={(e) => setField("dimensions", e.target.value)} className="brand-input" />
-          </label>
-          <label className="block">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.rating")}</div>
-            <input value={form.rating} onChange={(e) => setField("rating", e.target.value)} className="brand-input" />
-          </label>
-          <label className="block">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.reviews")}</div>
-            <input value={form.reviews} onChange={(e) => setField("reviews", e.target.value)} className="brand-input" />
           </label>
         </div>
         <label className="block">
           <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.description")}</div>
           <textarea value={form.description} onChange={(e) => setField("description", e.target.value)} rows={5} className="brand-input resize-none" />
         </label>
+
+        <label className="block">
+          <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.images")}</div>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageUpload} className="brand-input" disabled={uploadingImages} />
+          {uploadingImages && <div className="text-white/70 text-sm mt-2">{t("categories.uploading")}</div>}
+          {uploadError && <div className="text-red-300 text-sm mt-2">{uploadError}</div>}
+          {form.images.length > 0 && (
+            <div className="flex flex-wrap gap-3 mt-3">
+              {form.images.map((url, index) => (
+                <div key={`${url}-${index}`} className="relative">
+                  <img src={url} alt="" className="h-24 w-24 object-cover border border-[#D4A53A]/30" />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 text-xs leading-5"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </label>
+
         <div className="flex flex-wrap gap-6">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={form.inStock} onChange={(e) => setField("inStock", e.target.checked)} />
             <span>{t("common.inStock")}</span>
           </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={form.bestSeller} onChange={(e) => setField("bestSeller", e.target.checked)} />
-            <span>{t("products.bestSeller")}</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={form.new} onChange={(e) => setField("new", e.target.checked)} />
-            <span>{t("common.new")}</span>
-          </label>
         </div>
         <div className="flex gap-3">
-          <button type="submit" disabled={saving} className="btn-gold">{saving ? t("common.saving") : editingId ? t("products.updateProduct") : t("products.createProduct")}</button>
+          <button type="submit" disabled={saving || uploadingImages} className="btn-gold">{saving ? t("common.saving") : editingId ? t("products.updateProduct") : t("products.createProduct")}</button>
           <button
             type="button"
             onClick={() => {
