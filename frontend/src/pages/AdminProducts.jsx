@@ -38,6 +38,12 @@ const AdminProducts = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadError, setUploadError] = useState("");
+
+  useEffect(() => {
+    if (categories.length > 0 && !form.category) {
+      setForm((current) => (current.category ? current : { ...current, category: categories[0].id }));
+    }
+  }, [categories, form.category]);
   const filtersRef = useRef({ query, category });
   useEffect(() => {
     filtersRef.current = { query, category };
@@ -95,7 +101,11 @@ const AdminProducts = () => {
       }
       setForm((current) => ({ ...current, images: [...current.images, ...results] }));
     } catch (err) {
-      setUploadError(err?.response?.data?.detail || err?.message || tRef.current("products.errors.save"));
+      const detail = err?.response?.data?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((item) => (typeof item === "string" ? item : item?.msg || "Invalid input")).join("; ")
+        : (detail || err?.message || tRef.current("products.errors.save"));
+      setUploadError(message);
     } finally {
       setUploadingImages(false);
       event.target.value = "";
@@ -113,11 +123,27 @@ const AdminProducts = () => {
     event.preventDefault();
     setSaving(true);
     setError("");
+    const price = Number(form.price);
+    if (!form.name.trim()) {
+      setError(t("products.errors.save"));
+      setSaving(false);
+      return;
+    }
+    if (!form.category) {
+      setError(t("products.errors.save"));
+      setSaving(false);
+      return;
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      setError(t("products.errors.save"));
+      setSaving(false);
+      return;
+    }
     try {
       const payload = {
         name: form.name.trim(),
         category: form.category,
-        price: Number(form.price),
+        price,
         inStock: form.inStock,
         materials: splitList(form.materials),
         colors: splitList(form.colors),
@@ -136,7 +162,11 @@ const AdminProducts = () => {
       await load(data.page || 1);
       navigate("/admin/products", { replace: true, state: { created: true } });
     } catch (err) {
-      setError(err?.response?.data?.detail || tRef.current("products.errors.save"));
+      const detail = err?.response?.data?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((item) => (typeof item === "string" ? item : item?.msg || "Invalid input")).join("; ")
+        : (detail || tRef.current("products.errors.save"));
+      setError(message);
     } finally {
       setSaving(false);
     }
