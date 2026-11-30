@@ -406,7 +406,7 @@ async def admin_create_product_upload_signature(request: Request):
 
 class TranslationSuggestRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str = Field(min_length=1, max_length=500)
+    text: str = Field(min_length=1, max_length=200)
     source_lang: str = Field(default="EL", pattern=r"^(EL|EN)$")
     target_lang: str = Field(default="EN", pattern=r"^(EL|EN)$")
 
@@ -415,19 +415,23 @@ class TranslationSuggestRequest(BaseModel):
 async def admin_suggest_translation(payload: TranslationSuggestRequest, request: Request):
     await auth.require_roles(db, request, "admin")
     auth.require_csrf(request)
-    api_key = os.environ.get("DEEPL_API_KEY", "").strip()
+    if payload.source_lang != "EL" or payload.target_lang != "EN":
+        raise HTTPException(status_code=422, detail="only Greek to English translation is supported")
+    api_key = os.environ.get("AZURE_TRANSLATOR_KEY", "").strip()
     if not api_key:
         raise HTTPException(status_code=503, detail="translation provider not configured")
-    endpoint = os.environ.get("DEEPL_API_URL", "https://api-free.deepl.com/v2/translate").strip()
+    region = os.environ.get("AZURE_TRANSLATOR_REGION", "northeurope").strip() or "northeurope"
+    endpoint = os.environ.get("AZURE_TRANSLATOR_ENDPOINT", "https://api.cognitive.microsofttranslator.com/").strip().rstrip("/")
+    url = f"{endpoint}/translate?api-version=3.0&from=el&to=en"
     try:
         response = requests.post(
-            endpoint,
-            data={
-                "text": payload.text,
-                "source_lang": payload.source_lang,
-                "target_lang": payload.target_lang,
+            url,
+            headers={
+                "Ocp-Apim-Subscription-Key": api_key,
+                "Ocp-Apim-Subscription-Region": region,
+                "Content-Type": "application/json",
             },
-            headers={"Authorization": f"DeepL-Auth-Key {api_key}"},
+            json=[{"Text": payload.text}],
             timeout=10,
         )
     except requests.RequestException:
@@ -435,10 +439,12 @@ async def admin_suggest_translation(payload: TranslationSuggestRequest, request:
     if response.status_code >= 400:
         raise HTTPException(status_code=502, detail="translation provider error")
     try:
-        translated = response.json()["translations"][0]["text"]
-    except (KeyError, IndexError, ValueError):
+        translated = response.json()[0]["translations"][0]["text"]
+    except (KeyError, IndexError, TypeError, ValueError):
         raise HTTPException(status_code=502, detail="invalid translation response")
-    return {"text": translated}
+    if not isinstance(translated, str) or not translated.strip():
+        raise HTTPException(status_code=502, detail="invalid translation response")
+    return {"text": translated.strip()}
 
 
 @api_router.get("/auth/csrf")
@@ -818,6 +824,16 @@ async def change_password(payload: PasswordChangeRequest, request: Request):
         status_code = 401 if "current password" in detail else 422
         raise HTTPException(status_code=status_code, detail=detail)
     return {"detail": "Password changed"}
+
+
+@app.get("/health")
+async def health_check():
+    return {"status": "ok", "service": "libra3d-backend"}
+
+
+@api_router.get("/health")
+async def api_health_check():
+    return {"status": "ok", "service": "libra3d-backend"}
 
 
 # Include the router in the main app
