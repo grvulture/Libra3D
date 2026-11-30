@@ -184,12 +184,12 @@ def test_admin_product_create_edit_and_storefront_compatibility(monkeypatch):
         raise AssertionError("expected invalid category")
 
     updated = asyncio.run(product_service.update_product(db, "test-product", {"name": "Updated Product", "price": 12}))
-    assert updated["name"] == "Updated Product"
+    assert updated["name"] == {"en": "Updated Product"}
     assert updated["price"] == 12
 
     # Storefront public API returns the same product.
     storefront = asyncio.run(server.get_products())
-    assert any(p["id"] == "test-product" and p["name"] == "Updated Product" for p in storefront)
+    assert any(p["id"] == "test-product" and p["name"] == {"en": "Updated Product"} for p in storefront)
 
 
 def test_admin_product_search_filter_pagination(monkeypatch):

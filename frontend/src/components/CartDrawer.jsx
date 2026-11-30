@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { X, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { localizedText } from "../utils/productLocale";
 import { useLocale } from "../context/LocaleContext";
 
 const SHIPPING_THRESHOLD = 75; // EUR
@@ -9,7 +10,7 @@ const SHIPPING_FEE = 8.5; // EUR
 
 export const CartDrawer = () => {
   const { drawerOpen, setDrawerOpen, items, updateQty, removeItem, subtotal } = useCart();
-  const { t, formatPrice } = useLocale();
+  const { t, formatPrice, lang } = useLocale();
   const navigate = useNavigate();
 
   const shipping = subtotal === 0 ? 0 : subtotal >= SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
@@ -81,13 +82,13 @@ export const CartDrawer = () => {
             >
               <img
                 src={item.image}
-                alt={item.name}
+                alt={localizedText(item.name, lang)}
                 className="h-24 w-24 object-cover border border-[#D4A53A]/15"
               />
               <div className="flex-1 flex flex-col">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-heading font-bold text-white text-sm leading-tight">{item.name}</div>
+                    <div className="font-heading font-bold text-white text-sm leading-tight">{localizedText(item.name, lang)}</div>
                     <div className="text-[10px] uppercase tracking-[0.2em] text-white/55 mt-1">
                       {item.material} · {item.color}
                     </div>

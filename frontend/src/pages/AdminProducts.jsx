@@ -2,18 +2,22 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
+import { localizedText } from "../utils/productLocale";
 import { useCategories } from "../hooks/useCategories";
 import { fetchAdminProducts, createAdminProduct, updateAdminProduct, uploadProductImageDirect } from "../api/adminProducts";
+import { suggestCategoryTranslation } from "../api/categories";
 
 const emptyForm = {
-  name: "",
+  nameEl: "",
+  nameEn: "",
   category: "",
   price: "",
   inStock: true,
   materials: "",
   colors: "",
   dimensions: "",
-  description: "",
+  descriptionEl: "",
+  descriptionEn: "",
   images: [],
 };
 
@@ -88,6 +92,22 @@ const AdminProducts = () => {
 
   const splitList = (value) => value.split(",").map((item) => item.trim()).filter(Boolean);
 
+  const [suggestingName, setSuggestingName] = useState(false);
+  const [suggestingDescription, setSuggestingDescription] = useState(false);
+
+  const suggestField = async (sourceValue, targetSetter, setSuggesting) => {
+    if (!sourceValue.trim()) return;
+    setSuggesting(true);
+    try {
+      const result = await suggestCategoryTranslation(sourceValue.trim(), "EL", "EN");
+      if (result?.text) targetSetter(result.text);
+    } catch (err) {
+      setError(tRef.current("categories.translationUnavailable"));
+    } finally {
+      setSuggesting(false);
+    }
+  };
+
   const handleImageUpload = async (event) => {
     const files = Array.from(event.target.files || []);
     if (files.length === 0) return;
@@ -124,7 +144,7 @@ const AdminProducts = () => {
     setSaving(true);
     setError("");
     const price = Number(form.price);
-    if (!form.name.trim()) {
+    if (!form.nameEl.trim() && !form.nameEn.trim()) {
       setError(t("products.errors.save"));
       setSaving(false);
       return;
@@ -141,14 +161,14 @@ const AdminProducts = () => {
     }
     try {
       const payload = {
-        name: form.name.trim(),
+        name: { el: form.nameEl.trim(), en: form.nameEn.trim() },
         category: form.category,
         price,
         inStock: form.inStock,
         materials: splitList(form.materials),
         colors: splitList(form.colors),
         dimensions: form.dimensions.trim(),
-        description: form.description.trim(),
+        description: { el: form.descriptionEl.trim(), en: form.descriptionEn.trim() },
         images: form.images,
       };
       if (editingId) {
@@ -174,15 +194,19 @@ const AdminProducts = () => {
 
   const editProduct = (product) => {
     setEditingId(product.id);
+    const productName = (product.name && typeof product.name === "object") ? product.name : { en: product.name || "" };
+    const productDescription = (product.description && typeof product.description === "object") ? product.description : { en: product.description || "" };
     setForm({
-      name: product.name || "",
+      nameEl: productName.el || "",
+      nameEn: productName.en || "",
       category: product.category || categories[0]?.id || "",
       price: String(product.price ?? ""),
       inStock: Boolean(product.inStock),
       materials: (product.materials || []).join(", "),
       colors: (product.colors || []).join(", "),
       dimensions: product.dimensions || "",
-      description: product.description || "",
+      descriptionEl: productDescription.el || "",
+      descriptionEn: productDescription.en || "",
       images: Array.isArray(product.images) ? product.images : [],
     });
   };
@@ -227,7 +251,7 @@ const AdminProducts = () => {
             ) : (
               data.items.map((product) => (
                 <tr key={product.id} className="border-t border-[#D4A53A]/10">
-                  <td className="p-3">{product.name}</td>
+                  <td className="p-3">{localizedText(product.name, lang)}</td>
                   <td className="p-3">{product.category}</td>
                   <td className="p-3">{product.price}</td>
                   <td className="p-3">{product.inStock ? t("common.inStock") : t("common.soldOut")}</td>
@@ -262,9 +286,26 @@ const AdminProducts = () => {
         <h2 className="font-heading font-bold text-xl text-white">{editingId ? t("products.editProduct") : t("products.createProduct")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <label className="block">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.name")}</div>
-            <input value={form.name} onChange={(e) => setField("name", e.target.value)} className="brand-input" />
+            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.name")} (EL)</div>
+            <input value={form.nameEl} onChange={(e) => setField("nameEl", e.target.value)} className="brand-input" />
           </label>
+          <div className="flex gap-3 items-end">
+            <label className="block flex-1">
+              <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.name")} (EN)</div>
+              <input value={form.nameEn} onChange={(e) => setField("nameEn", e.target.value)} className="brand-input" />
+            </label>
+            <button
+              type="button"
+              onClick={async () => {
+                if (form.nameEn.trim() && !window.confirm("Replace the current English name with a suggestion?")) return;
+                await suggestField(form.nameEl, (value) => setField("nameEn", value), setSuggestingName);
+              }}
+              disabled={suggestingName || !form.nameEl.trim()}
+              className="btn-ghost-gold !py-2 !px-4 !text-[11px]"
+            >
+              {suggestingName ? t("categories.suggesting") : t("categories.suggestEnglish")}
+            </button>
+          </div>
           <label className="block">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.category")}</div>
             <select value={form.category} onChange={(e) => setField("category", e.target.value)} className="brand-input">
@@ -292,9 +333,26 @@ const AdminProducts = () => {
           </label>
         </div>
         <label className="block">
-          <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.description")}</div>
-          <textarea value={form.description} onChange={(e) => setField("description", e.target.value)} rows={5} className="brand-input resize-none" />
+          <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.description")} (EL)</div>
+          <textarea value={form.descriptionEl} onChange={(e) => setField("descriptionEl", e.target.value)} rows={5} className="brand-input resize-none" />
         </label>
+        <div className="flex gap-3 items-end">
+          <label className="block flex-1">
+            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.description")} (EN)</div>
+            <textarea value={form.descriptionEn} onChange={(e) => setField("descriptionEn", e.target.value)} rows={5} className="brand-input resize-none" />
+          </label>
+          <button
+            type="button"
+            onClick={async () => {
+              if (form.descriptionEn.trim() && !window.confirm("Replace the current English description with a suggestion?")) return;
+              await suggestField(form.descriptionEl, (value) => setField("descriptionEn", value), setSuggestingDescription);
+            }}
+            disabled={suggestingDescription || !form.descriptionEl.trim()}
+            className="btn-ghost-gold !py-2 !px-4 !text-[11px]"
+          >
+            {suggestingDescription ? t("categories.suggesting") : t("categories.suggestEnglish")}
+          </button>
+        </div>
 
         <label className="block">
           <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.images")}</div>

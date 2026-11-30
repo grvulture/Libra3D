@@ -4,6 +4,7 @@ from pymongo.errors import DuplicateKeyError
 from typing import Any, Dict, List, Optional
 
 import auth
+import product_service
 import ticket_service
 from order_schemas import OrderCreate, OrderItemInput
 
@@ -58,7 +59,7 @@ async def _canonical_items(db, items: List[OrderItemInput]):
         result.append(
             {
                 "product_id": product["id"],
-                "product_name": product["name"],
+                "product_name": product_service.localized_text(product.get("name"), "en"),
                 "material": product.get("material"),
                 "color": color,
                 "quantity": item.quantity,

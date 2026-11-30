@@ -7,7 +7,7 @@ import logging
 import requests
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 import time
 import uuid
 import timing
@@ -116,7 +116,7 @@ class Product(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     id: str
-    name: str
+    name: Union[str, Dict[str, str]]
     category: str
     price: float
     rating: float = 0
@@ -127,7 +127,7 @@ class Product(BaseModel):
     materials: List[str] = []
     colors: List[str] = []
     dimensions: str = ""
-    description: str = ""
+    description: Union[str, Dict[str, str]] = ""
     images: List[str] = []
     new: bool = False
     created_at: Optional[datetime] = None
@@ -137,7 +137,7 @@ class ProductCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: Optional[str] = Field(default=None, min_length=1, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-    name: str = Field(min_length=1, max_length=200)
+    name: Union[str, Dict[str, str]]
     category: str
     price: float = Field(ge=0, le=1000000)
     rating: float = Field(default=0, ge=0, le=5)
@@ -147,14 +147,14 @@ class ProductCreate(BaseModel):
     materials: List[str] = Field(default_factory=list, max_length=20)
     colors: List[str] = Field(default_factory=list, max_length=20)
     dimensions: str = Field(default="", max_length=120)
-    description: str = Field(default="", max_length=10000)
+    description: Union[str, Dict[str, str]] = Field(default="", max_length=10000)
     images: List[str] = Field(default_factory=list, max_length=20)
 
 
 class ProductUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    name: Optional[Union[str, Dict[str, str]]] = Field(default=None)
     category: Optional[str] = None
     price: Optional[float] = Field(default=None, ge=0, le=1000000)
     rating: Optional[float] = Field(default=None, ge=0, le=5)
@@ -164,7 +164,7 @@ class ProductUpdate(BaseModel):
     materials: Optional[List[str]] = Field(default=None, max_length=20)
     colors: Optional[List[str]] = Field(default=None, max_length=20)
     dimensions: Optional[str] = Field(default=None, max_length=120)
-    description: Optional[str] = Field(default=None, max_length=10000)
+    description: Optional[Union[str, Dict[str, str]]] = Field(default=None)
     images: Optional[List[str]] = Field(default=None, max_length=20)
 
 

@@ -48,6 +48,55 @@ def _clean_materials(value: Any) -> List[str]:
     return []
 
 
+
+
+def _normalize_localized_text(value: Any, field: str, max_length: int, required: bool = False) -> Any:
+    if value is None:
+        if required:
+            raise ValueError(f"{field} is required")
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            if required:
+                raise ValueError(f"{field} is required")
+            return None
+        if len(text) > max_length:
+            raise ValueError(f"{field} is too long")
+        return {"en": text}
+    if isinstance(value, dict):
+        result = {}
+        for lang in ("el", "en"):
+            raw = value.get(lang)
+            if isinstance(raw, str):
+                text = raw.strip()
+                if text:
+                    if len(text) > max_length:
+                        raise ValueError(f"{field} is too long")
+                    result[lang] = text
+        if not result:
+            if required:
+                raise ValueError(f"{field} is required")
+            return None
+        return result
+    raise ValueError(f"{field} must be text or an object")
+
+
+def localized_text(value: Any, preferred: str = "en") -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        if preferred in value and isinstance(value[preferred], str):
+            return value[preferred]
+        for lang in ("en", "el"):
+            if isinstance(value.get(lang), str) and value[lang].strip():
+                return value[lang]
+        return ""
+    if value is None:
+        return ""
+    return str(value)
+
+
 async def sold_quantity_map(db) -> Dict[str, int]:
     result: Dict[str, int] = {}
     orders_collection = getattr(db, "orders", None)
@@ -136,7 +185,11 @@ async def list_products(
         filters["$or"] = [
             {"id": {"$regex": safe, "$options": "i"}},
             {"name": {"$regex": safe, "$options": "i"}},
+            {"name.el": {"$regex": safe, "$options": "i"}},
+            {"name.en": {"$regex": safe, "$options": "i"}},
             {"description": {"$regex": safe, "$options": "i"}},
+            {"description.el": {"$regex": safe, "$options": "i"}},
+            {"description.en": {"$regex": safe, "$options": "i"}},
             {"material": {"$regex": safe, "$options": "i"}},
         ]
     total = await db.products.count_documents(filters)
@@ -166,6 +219,10 @@ async def create_product(db, payload: Dict[str, Any]):
     existing = await db.products.find_one({"id": data["id"]}, {"_id": 1})
     if existing is not None:
         raise ValueError("product id already exists")
+    data["name"] = _normalize_localized_text(data.get("name"), "name", 200, required=True)
+    data["description"] = _normalize_localized_text(data.get("description"), "description", 10000, required=False)
+    if data["description"] is None:
+        data["description"] = {}
     materials = _clean_materials(data.get("materials"))
     data["materials"] = materials
     if not data.get("material"):
@@ -195,6 +252,11 @@ async def update_product(db, product_id: str, updates: Dict[str, Any]):
     data = dict(updates)
     for key in ("bestSeller", "new", "sold_quantity", "created_at", "id"):
         data.pop(key, None)
+    if "name" in data:
+        data["name"] = _normalize_localized_text(data.get("name"), "name", 200, required=True)
+    if "description" in data:
+        normalized_description = _normalize_localized_text(data.get("description"), "description", 10000, required=False)
+        data["description"] = normalized_description if normalized_description is not None else {}
     if "category" in data and data["category"] is not None:
         await validate_category(db, data["category"])
     result = await db.products.find_one({"id": product_id}, {"_id": 1})

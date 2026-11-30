@@ -4,9 +4,10 @@ import { Star, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { useCategories } from "../hooks/useCategories";
+import { localizedText } from "../utils/productLocale";
 import { COLORS } from "../data/products";
 
-const hexFor = (name) => COLORS.find((c) => c.name === name)?.hex || "#D4A53A";
+const hexFor = (name) => COLORS.find((c) => c.name.toLowerCase() === String(name || "").toLowerCase())?.hex || "#9CA3AF";
 
 export const ProductCard = ({ product }) => {
   const { addItem } = useCart();
@@ -24,7 +25,7 @@ export const ProductCard = ({ product }) => {
       <Link to={`/product/${product.id}`} className="relative block aspect-[4/5] overflow-hidden bg-[#0A4143]">
         <img
           src={product.images[0]}
-          alt={product.name}
+          alt={localizedText(product.name, lang)}
           loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
         />
@@ -46,10 +47,12 @@ export const ProductCard = ({ product }) => {
             </span>
           )}
         </div>
+        {/* Rating UI temporarily hidden
         <div className="absolute top-3 right-3 flex items-center gap-1 bg-black/55 backdrop-blur-md text-white text-[11px] px-2 py-1">
           <Star size={11} className="fill-[#D4A53A] text-[#D4A53A]" />
           {product.rating}
         </div>
+        */}
       </Link>
 
       <div className="p-5 flex flex-col flex-1">
@@ -61,12 +64,12 @@ export const ProductCard = ({ product }) => {
           data-testid={`product-name-${product.id}`}
           className="font-heading font-bold text-white text-lg leading-tight hover:text-[#D4A53A] transition-colors"
         >
-          {product.name}
+          {localizedText(product.name, lang)}
         </Link>
 
         <div className="flex items-center gap-3 mt-3 text-xs text-white/60">
           <span className="border border-[#D4A53A]/30 px-2 py-0.5">{product.material}</span>
-          <span>{product.reviews} {t("common.reviews")}</span>
+          {/* <span>{product.reviews} {t("common.reviews")}</span> */}
         </div>
 
         <div className="flex items-center gap-1.5 mt-4">

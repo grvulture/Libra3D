@@ -69,6 +69,7 @@ export const COLORS = [
   { name: "Brick", hex: "#A04A2C" },
   { name: "Cobalt", hex: "#1E4FA8" },
   { name: "Bone", hex: "#E6E1D2" },
+  { name: "White", hex: "#FFFFFF" },
 ];
 
 const img = (path) => `https://images.unsplash.com/${path}?auto=format&fit=crop&w=900&q=70`;

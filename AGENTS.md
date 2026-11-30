@@ -101,6 +101,7 @@ Products:
   - Dry run: `cd backend && ./venv/bin/python seed_products.py`
   - Apply: `cd backend && ./venv/bin/python seed_products.py --apply`
 - Admin product management uses `/api/admin/products`; product changes update the same MongoDB collection read by `/api/products`.
+- Product `name` and `description` are stored as bilingual objects (`{ "el": ..., "en": ... }`) for new/edited products, consistent with categories. Legacy string values are treated as English during reads, edits, search, and order snapshots; no live database migration is performed.
 - The initial import inserted 8 products. Reruns are idempotent and skip existing documents.
 
 Categories:

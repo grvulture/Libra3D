@@ -3,14 +3,17 @@ import { Link, useLocation } from "react-router-dom";
 import { DollarSign, Package, ShoppingCart, ClipboardList, Plus, TrendingUp, ArrowUpRight, Eye } from "lucide-react";
 import { ADMIN_ORDERS, ADMIN_REQUESTS, BRAND } from "../data/products";
 import { useProducts } from "../hooks/useProducts";
+import { useCategories } from "../hooks/useCategories";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
+import { localizedText } from "../utils/productLocale";
 
 const Admin = () => {
   const location = useLocation();
-  const { t, formatPrice } = useLocale();
+  const { t, formatPrice, lang } = useLocale();
   const { user } = useAuth();
   const { data: products = [] } = useProducts();
+  const { data: categories = [] } = useCategories();
   const isAdmin = user?.role === "admin";
   const revenue = 24180; // EUR base
   const orders = ADMIN_ORDERS.length + 184;
@@ -98,7 +101,7 @@ const Admin = () => {
                 <span className="text-[#D4A53A] font-heading font-black w-6">0{i + 1}</span>
                 <img src={p.images[0]} alt="" className="h-10 w-10 object-cover border border-[#D4A53A]/15" />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm text-white truncate">{p.name}</div>
+                  <div className="text-sm text-white truncate">{localizedText(p.name, lang)}</div>
                   <div className="text-[10px] uppercase tracking-[0.2em] text-white/55">{p.material}</div>
                 </div>
                 <div className="text-[#D4A53A] text-sm font-bold">{formatPrice(p.price)}</div>
@@ -161,7 +164,7 @@ const Admin = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-[10px] uppercase tracking-[0.22em] text-[#D4A53A]">{r.id}</div>
-                    <div className="font-heading font-bold text-white mt-1">{r.name}</div>
+                    <div className="font-heading font-bold text-white mt-1">{localizedText(r.name, lang)}</div>
                   </div>
                   <span className={`text-[10px] uppercase tracking-[0.18em] px-2 py-1 border ${
                     r.status === "Pending" ? "border-[#D4A53A]/30 text-[#D4A53A]" :
@@ -206,9 +209,9 @@ const Admin = () => {
                   <tr key={p.id} className="border-b border-[#D4A53A]/10 hover:bg-[#0A4143]/40 transition-colors">
                     <td className="py-3 flex items-center gap-3">
                       <img src={p.images[0]} alt="" className="h-10 w-10 object-cover border border-[#D4A53A]/15" />
-                      <span className="text-white">{p.name}</span>
+                      <span className="text-white">{localizedText(p.name, lang)}</span>
                     </td>
-                    <td className="py-3 text-white/75">{t(`cat.${p.category}`)}</td>
+                    <td className="py-3 text-white/75">{categories.find((c) => c.id === p.category)?.name?.[lang] || categories.find((c) => c.id === p.category)?.name?.en || t(`cat.${p.category}`) || p.category}</td>
                     <td className="py-3 text-white/75">{p.material}</td>
                     <td className="py-3">
                       <span className={`text-[10px] uppercase tracking-[0.18em] ${p.inStock ? "text-[#D4A53A]" : "text-white/50"}`}>

@@ -5,9 +5,10 @@ import { COLORS, REVIEWS, CATEGORIES } from "../data/products";
 import { useProducts } from "../hooks/useProducts";
 import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
+import { localizedText } from "../utils/productLocale";
 import { ProductCard } from "../components/ProductCard";
 
-const hexFor = (name) => COLORS.find((c) => c.name === name)?.hex || "#D4A53A";
+const hexFor = (name) => COLORS.find((c) => c.name.toLowerCase() === String(name || "").toLowerCase())?.hex || "#9CA3AF";
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -15,7 +16,7 @@ const ProductDetail = () => {
   const product = (products || []).find((p) => p.id === id);
   const navigate = useNavigate();
   const { addItem, setDrawerOpen } = useCart();
-  const { t, formatPrice } = useLocale();
+  const { t, formatPrice, lang } = useLocale();
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [color, setColor] = useState(null);
@@ -82,7 +83,7 @@ const ProductDetail = () => {
             <ChevronRight size={12} />
           </>
         )}
-        <span className="text-white/80">{product.name}</span>
+        <span className="text-white/80">{localizedText(product.name, lang)}</span>
       </div>
 
       {/* Hero */}
@@ -92,7 +93,7 @@ const ProductDetail = () => {
           <div className="aspect-square bg-[#0A4143] border border-[#D4A53A]/15 overflow-hidden">
             <img
               src={product.images[activeImg]}
-              alt={product.name}
+              alt={localizedText(product.name, lang)}
               className="w-full h-full object-cover"
               data-testid="product-main-image"
             />
@@ -117,10 +118,11 @@ const ProductDetail = () => {
         <div className="flex flex-col">
           <div className="eyebrow mb-3">{category && t(`cat.${category.id}`)}</div>
           <h1 data-testid="product-title" className="font-heading font-black text-3xl lg:text-5xl leading-tight">
-            {product.name}
+            {localizedText(product.name, lang)}
           </h1>
 
           <div className="flex items-center gap-4 mt-4">
+            {/* Rating UI temporarily hidden
             <div className="flex items-center gap-1">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Star
@@ -132,6 +134,7 @@ const ProductDetail = () => {
             </div>
             <span className="text-sm text-white/65">{product.rating} · {product.reviews} {t("common.reviews")}</span>
             <span className="text-white/20">|</span>
+            */}
             <span className="text-xs uppercase tracking-[0.22em] text-[#D4A53A]">
               {product.inStock ? t("common.inStock") : t("common.soldOut")}
             </span>
@@ -144,7 +147,7 @@ const ProductDetail = () => {
             <span className="text-white/40 text-sm line-through mb-1.5">{formatPrice(product.price * 1.2)}</span>
           </div>
 
-          <p className="text-white/75 leading-relaxed mt-5 max-w-lg">{product.description}</p>
+          <p className="text-white/75 leading-relaxed mt-5 max-w-lg">{localizedText(product.description, lang)}</p>
 
           {/* Specs */}
           <div className="grid grid-cols-2 gap-4 mt-7">
@@ -220,7 +223,7 @@ const ProductDetail = () => {
           {[
             { id: "description", l: t("pd.description") },
             { id: "specs", l: t("pd.specs") },
-            { id: "reviews", l: `${t("pd.reviews")} (${REVIEWS.length})` },
+            /* { id: "reviews", l: `${t("pd.reviews")} (${REVIEWS.length})` }, */
           ].map((tab2) => (
             <button
               key={tab2.id}
@@ -237,7 +240,7 @@ const ProductDetail = () => {
 
         {tab === "description" && (
           <div className="max-w-3xl text-white/80 leading-relaxed space-y-4">
-            <p>{product.description}</p>
+            <p>{localizedText(product.description, lang)}</p>
           </div>
         )}
 
@@ -263,6 +266,7 @@ const ProductDetail = () => {
           </div>
         )}
 
+        {/* Review UI temporarily hidden
         {tab === "reviews" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-1 border border-[#D4A53A]/20 p-7">
@@ -295,6 +299,7 @@ const ProductDetail = () => {
             </div>
           </div>
         )}
+        */}
       </section>
 
       {/* Related */}
