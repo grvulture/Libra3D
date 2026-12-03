@@ -193,9 +193,23 @@ const Home = () => {
           <div className="lg:col-span-5 order-2 lg:order-1">
             <div className="eyebrow mb-4">{t("home.madeForYou")}</div>
             <h2 className="font-heading font-black text-3xl lg:text-5xl text-white leading-tight">
-              {t("home.customTitle1")} <br /> {t("home.customTitle2")}
+              {t("home.customTitle1")}
             </h2>
-            <p className="mt-6 text-white/75 leading-relaxed max-w-md">{t("home.customCopy")}</p>
+            {t("home.customCopy")
+              .split("\n")
+              .map((para, i) => (
+                <p key={i} className={`${i === 0 ? "text-[#D4A53A]" : "text-white/75"} leading-relaxed max-w-md ${i === 0 ? "mt-6" : "mt-4"}`}>
+                  {para}
+                </p>
+              ))}
+            <ul className="mt-6 space-y-2 text-white/75 max-w-md">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <li key={i} className="flex items-start gap-3">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4A53A]" />
+                  <span>{t(`home.customBullet${i}`)}</span>
+                </li>
+              ))}
+            </ul>
             <div className="mt-8 grid grid-cols-3 gap-4 max-w-md">
               {[
                 { n: "01", t: t("home.step1") },
@@ -225,8 +239,7 @@ const Home = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-[#0A4143]/80 via-transparent to-transparent" />
             </div>
             <div className="absolute -bottom-6 -left-4 lg:left-auto lg:-bottom-8 lg:-right-6 bg-[#D4A53A] text-[#0A2A2B] px-5 py-4 max-w-xs">
-              <div className="text-[10px] uppercase tracking-[0.32em] font-bold">{t("home.studioNote")}</div>
-              <div className="font-heading text-base font-bold mt-1 leading-snug">{t("home.studioCopy")}</div>
+              <div className="font-heading text-sm font-bold leading-snug">{t("home.studioCopy")}</div>
             </div>
           </div>
         </div>
