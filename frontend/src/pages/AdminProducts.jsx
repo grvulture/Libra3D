@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
 import { localizedText } from "../utils/productLocale";
 import { useCategories } from "../hooks/useCategories";
-import { fetchAdminProducts, createAdminProduct, updateAdminProduct, uploadProductImageDirect } from "../api/adminProducts";
+import { fetchAdminProducts, createAdminProduct, updateAdminProduct, deleteAdminProduct, uploadProductImageDirect } from "../api/adminProducts";
 import { suggestCategoryTranslation } from "../api/categories";
 
 const emptyForm = {
@@ -211,6 +211,24 @@ const AdminProducts = () => {
     });
   };
 
+  const deleteProduct = async (product) => {
+    const name = localizedText(product.name, lang);
+    if (!window.confirm(`Delete "${name}"?`)) return;
+    setError("");
+    setSuccess("");
+    try {
+      await deleteAdminProduct(product.id);
+      setSuccess(tRef.current("products.deleted"));
+      await load(data.page || 1);
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((item) => (typeof item === "string" ? item : item?.msg || "Invalid input")).join("; ")
+        : (detail || tRef.current("products.errors.delete"));
+      setError(message);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-6 py-16 text-white">
       <div className="flex items-center justify-between mb-6">
@@ -230,6 +248,7 @@ const AdminProducts = () => {
               })}
             </select>
             <Link to="/admin/categories/new" className="btn-ghost-gold">{t("categories.addNew")}</Link>
+            <Link to="/admin/categories" className="btn-ghost-gold">{t("categories.categoryList")}</Link>
           </div>
 
           <div className="border border-[#D4A53A]/20 mb-10">
@@ -257,6 +276,7 @@ const AdminProducts = () => {
                   <td className="p-3">{product.inStock ? t("common.inStock") : t("common.soldOut")}</td>
                   <td className="p-3">
                     <button onClick={() => editProduct(product)} className="text-[#D4A53A] hover:underline">{t("common.edit")}</button>
+                    <button onClick={() => deleteProduct(product)} className="text-red-300 hover:underline ml-3">{t("common.delete")}</button>
                   </td>
                 </tr>
               ))

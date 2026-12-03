@@ -240,6 +240,20 @@ async def admin_update_product(product_id: str, payload: ProductUpdate, request:
     return product
 
 
+
+@api_router.delete("/admin/products/{product_id}")
+async def admin_delete_product(product_id: str, request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    try:
+        await product_service.delete_product(db, product_id)
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 404 if "not found" in detail else 422
+        raise HTTPException(status_code=status_code, detail=detail)
+    return {"deleted": True}
+
+
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
@@ -336,6 +350,25 @@ async def admin_update_category(category_id: str, payload: CategoryUpdate, reque
         status_code = 404 if "not found" in detail else 422
         raise HTTPException(status_code=status_code, detail=detail)
     return category
+
+
+
+@api_router.delete("/admin/categories/{category_id}")
+async def admin_delete_category(category_id: str, request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    try:
+        await category_service.delete_category(db, category_id)
+    except ValueError as exc:
+        detail = str(exc)
+        if "in use" in detail:
+            status_code = 409
+        elif "not found" in detail:
+            status_code = 404
+        else:
+            status_code = 422
+        raise HTTPException(status_code=status_code, detail=detail)
+    return {"deleted": True}
 
 
 @api_router.post("/admin/categories/upload-image")

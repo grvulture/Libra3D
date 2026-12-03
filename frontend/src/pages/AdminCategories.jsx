@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
-import { createCategory, suggestCategoryTranslation, uploadCategoryImageDirect } from "../api/categories";
+import { createCategory, updateCategory, fetchCategory, suggestCategoryTranslation, uploadCategoryImageDirect } from "../api/categories";
 
 const emptyForm = {
   nameEl: "",
@@ -15,6 +15,8 @@ const emptyForm = {
 const AdminCategories = () => {
   const { t } = useLocale();
   const navigate = useNavigate();
+  const { categoryId } = useParams();
+  const [editingId, setEditingId] = useState(categoryId || null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -25,6 +27,31 @@ const AdminCategories = () => {
   const [translationNotice, setTranslationNotice] = useState("");
 
   const setField = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+
+  useEffect(() => {
+    if (!categoryId) return;
+    let active = true;
+    (async () => {
+      try {
+        const category = await fetchCategory(categoryId);
+        if (!active || !category) return;
+        setForm({
+          nameEl: category?.name?.el || "",
+          nameEn: category?.name?.en || "",
+          blurbEl: category?.blurb?.el || "",
+          blurbEn: category?.blurb?.en || "",
+          image: category?.image || "",
+          image_public_id: category?.image_public_id || "",
+        });
+        setEditingId(category.id);
+      } catch (err) {
+        setError(err?.response?.data?.detail || t("categories.errors.load"));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [categoryId, t]);
 
   const suggest = async (field, sourceValue, targetSetter, setSuggesting) => {
     setTranslationNotice("");
@@ -85,15 +112,25 @@ const AdminCategories = () => {
     }
     setSaving(true);
     try {
-      await createCategory({
+      const payload = {
         name: { el: form.nameEl.trim(), en: form.nameEn.trim() },
         blurb: { el: form.blurbEl.trim(), en: form.blurbEn.trim() },
         image: form.image.trim(),
         image_public_id: form.image_public_id.trim(),
-      });
-      setSuccess(t("categories.created"));
+      };
+      if (editingId) {
+        await updateCategory(editingId, payload);
+        setSuccess(t("categories.updated"));
+      } else {
+        await createCategory(payload);
+        setSuccess(t("categories.created"));
+      }
       setForm(emptyForm);
-      navigate("/admin/products", { replace: true, state: { categoryCreated: true } });
+      if (editingId) {
+        navigate("/admin/categories", { replace: true, state: { categoryUpdated: true } });
+      } else {
+        navigate("/admin/products", { replace: true, state: { categoryCreated: true } });
+      }
     } catch (err) {
       setError(err?.response?.data?.detail || t("categories.errors.save"));
     } finally {
@@ -104,7 +141,7 @@ const AdminCategories = () => {
   return (
     <div className="max-w-3xl mx-auto px-6 py-16 text-white">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="font-heading font-black text-3xl">{t("categories.createCategory")}</h1>
+        <h1 className="font-heading font-black text-3xl">{editingId ? t("categories.updateCategory") : t("categories.createCategory")}</h1>
         <Link to="/admin/products" className="text-[#D4A53A] text-sm">{t("common.backToDashboard")}</Link>
       </div>
 
@@ -166,7 +203,7 @@ const AdminCategories = () => {
         </label>
 
         <button type="submit" className="btn-gold" disabled={saving}>
-          {saving ? t("common.saving") : t("categories.createCategory")}
+          {saving ? t("common.saving") : editingId ? t("categories.updateCategory") : t("categories.createCategory")}
         </button>
       </form>
 

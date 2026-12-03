@@ -290,3 +290,11 @@ async def get_product(db, product_id: str):
         return None
     enriched = await enrich_products(db, [product])
     return enriched[0]
+
+
+async def delete_product(db, product_id: str):
+    product = await db.products.find_one({"id": product_id}, {"_id": 1})
+    if product is None:
+        raise ValueError("product not found")
+    await db.products.delete_one({"id": product_id})
+    return True

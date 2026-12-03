@@ -65,6 +65,12 @@ class FakeCollection:
                 for key, value in update.get("$set", {}).items():
                     doc[key] = value
 
+    async def delete_one(self, query):
+        for index, doc in enumerate(self.docs):
+            if all(doc.get(k) == v for k, v in query.items()):
+                del self.docs[index]
+                return
+
     async def count_documents(self, query=None):
         query = query or {}
         return sum(1 for doc in self.docs if _matches(doc, query))
@@ -109,12 +115,14 @@ class FakeDB:
         self.categories = FakeCollection()
 
 
-def make_request(cookies=None):
-    cookie_header = ""
+def make_request(cookies=None, csrf=None, method="GET"):
+    headers = []
     if cookies:
         cookie_header = "; ".join(f"{key}={value}" for key, value in cookies.items())
-    headers = [(b"cookie", cookie_header.encode())] if cookie_header else []
-    return Request({"type": "http", "method": "GET", "path": "/", "headers": headers, "client": ("127.0.0.1", 1234)})
+        headers.append((b"cookie", cookie_header.encode()))
+    if csrf:
+        headers.append((b"x-csrf-token", csrf.encode()))
+    return Request({"type": "http", "method": method, "path": "/", "headers": headers, "client": ("127.0.0.1", 1234)})
 
 
 async def create_user(db, email, password, role):
@@ -215,3 +223,64 @@ def test_admin_product_search_filter_pagination(monkeypatch):
     result = asyncio.run(product_service.list_products(db, page=2, page_size=2, query="Product"))
     assert result["page"] == 2
     assert len(result["items"]) == 1
+
+
+def test_admin_product_delete_success_and_missing(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    admin_token, csrf_token = asyncio.run(auth.create_session(db, admin["_id"]))
+    asyncio.run(db.products.insert_one({"id": "to-delete", "name": "Delete Me", "category": "home-decor", "price": 10}))
+
+    # missing
+    try:
+        asyncio.run(product_service.delete_product(db, "nope"))
+    except ValueError as exc:
+        assert "not found" in str(exc)
+    else:
+        raise AssertionError("expected not found")
+
+    # success via service
+    asyncio.run(product_service.delete_product(db, "to-delete"))
+    assert asyncio.run(db.products.find_one({"id": "to-delete"})) is None
+
+    # endpoint missing
+    request = make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token, method="DELETE")
+    try:
+        asyncio.run(server.admin_delete_product("nope", request))
+    except Exception as exc:
+        assert getattr(exc, "status_code", None) == 404
+    else:
+        raise AssertionError("expected 404")
+
+
+def test_admin_product_delete_authorization(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    support = asyncio.run(create_user(db, "support@example.com", "password123456", "support"))
+    admin_token, admin_csrf = asyncio.run(auth.create_session(db, admin["_id"]))
+    support_token, support_csrf = asyncio.run(auth.create_session(db, support["_id"]))
+    asyncio.run(db.products.insert_one({"id": "p1", "name": "P", "category": "home-decor", "price": 10}))
+
+    # unauth
+    try:
+        asyncio.run(server.admin_delete_product("p1", make_request()))
+    except Exception as exc:
+        assert getattr(exc, "status_code", None) in (401, 403)
+    else:
+        raise AssertionError("expected auth error")
+
+    # support
+    support_request = make_request(cookies={auth.SESSION_COOKIE_NAME: support_token, auth.CSRF_COOKIE_NAME: support_csrf}, csrf=support_csrf, method="DELETE")
+    try:
+        asyncio.run(server.admin_delete_product("p1", support_request))
+    except Exception as exc:
+        assert getattr(exc, "status_code", None) == 403
+    else:
+        raise AssertionError("expected 403")
+
+    # admin success
+    admin_request = make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: admin_csrf}, csrf=admin_csrf, method="DELETE")
+    asyncio.run(server.admin_delete_product("p1", admin_request))
+    assert asyncio.run(db.products.find_one({"id": "p1"})) is None

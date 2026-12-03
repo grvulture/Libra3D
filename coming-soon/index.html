@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0E5A5C" />
+  <meta name="description" content="Libra 3D Printing — premium 3D-printed creations from a Greece-based studio. Σύντομα κοντά σας!" />
+  <title>Libra 3D Printing — Σύντομα κοντά σας!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            petrol: { DEFAULT: '#0E5A5C', paper: '#0F5E60', dark: '#0A4143' },
+            gold: { DEFAULT: '#D4A53A', hover: '#C9A249' }
+          },
+          fontFamily: {
+            heading: ['"Cabinet Grotesk"', 'sans-serif'],
+            body: ['"Outfit"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Outfit', sans-serif; background: #0E5A5C; color: #FFFFFF; }
+    .font-heading { font-family: 'Cabinet Grotesk', sans-serif; }
+    .gold-glow { box-shadow: 0 0 40px rgba(212,165,58,0.25); }
+    .hero-overlay { background: linear-gradient(180deg, rgba(10,65,67,0.55) 0%, rgba(14,90,92,0.75) 60%, rgba(10,65,67,0.9) 100%); }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="relative overflow-hidden">
+    <img src="assets/Header-petrol.jpg" alt="Libra 3D Printing header banner" width="4100" height="430" class="absolute inset-0 h-full w-full object-cover" />
+    <div class="hero-overlay absolute inset-0"></div>
+    <div class="relative mx-auto flex max-w-7xl flex-col items-center px-6 py-16 text-center lg:px-12 lg:py-24">
+      <img src="assets/Logo-loadingpage.jpg" alt="Libra 3D Printing logo" width="479" height="479" class="mb-8 h-24 w-24 object-contain md:h-32 md:w-32 gold-glow" />
+      <p class="mb-4 text-sm uppercase tracking-[0.3em] text-gold">Libra 3D Printing</p>
+      <h1 class="font-heading text-4xl font-black tracking-tighter text-white md:text-6xl lg:text-7xl">Σύντομα κοντά σας!</h1>
+      <p class="mt-6 max-w-2xl text-base leading-relaxed text-gray-200 md:text-lg">Premium 3D-printed creations, crafted with precision. Our full storefront is on its way.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="mx-auto max-w-7xl px-6 py-16 lg:px-12 lg:py-24">
+      <div class="grid gap-8 md:grid-cols-2 md:items-center">
+        <div class="overflow-hidden border border-gold/30 bg-petrol-paper gold-glow">
+          <img src="assets/Vases.jpg" alt="3D-printed vases by Libra 3D Printing" width="1000" height="668" class="h-full w-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" />
+        </div>
+        <div class="space-y-6">
+          <p class="text-sm uppercase tracking-[0.2em] text-gold">A preview</p>
+          <h2 class="font-heading text-3xl font-bold tracking-tight text-white md:text-4xl">Crafted layer by layer</h2>
+          <p class="text-base leading-relaxed text-gray-200">Λειτουργικά και διακοσμητικά αντικείμενα, καθώς και εξατομικευμένες 3D εκτυπώσεις, φτιαγμένα με φροντίδα. Σύντομα θα είναι διαθέσιμα ο πλήρης κατάλογος, το ηλεκτρονικό κατάστημα και η δυνατότητα για ειδικές παραγγελίες.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-gold/20 bg-petrol-dark">
+    <div class="mx-auto flex max-w-7xl flex-col items-center gap-4 px-6 py-10 text-center lg:px-12">
+      <img src="assets/Logo-loadingpage.jpg" alt="Libra 3D Printing logo" width="479" height="479" class="h-12 w-12 object-contain" loading="lazy" />
+      <p class="font-heading text-sm uppercase tracking-[0.2em] text-gold">Libra 3D Printing</p>
+      <p class="text-xs text-gray-300">© Libra 3D Printing</p>
+    </div>
+  </footer>
+</body>
+</html>

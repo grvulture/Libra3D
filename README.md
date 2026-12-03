@@ -60,17 +60,20 @@ npm start
 
 ### Environment
 
-`backend/.env` must define `MONGO_URL`, `DB_NAME`, and `CORS_ORIGINS`. Optional provider settings include SMTP, `DEEPL_API_KEY`/`DEEPL_API_URL`, and Cloudinary (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_UPLOAD_FOLDER`). Frontend uses `REACT_APP_API_URL` (defaults to `http://localhost:8000`). Never commit or share `.env` values.
+`backend/.env` must define `MONGO_URL`, `DB_NAME`, and `CORS_ORIGINS`. Optional provider settings include SMTP, Azure Translator (`AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION`, `AZURE_TRANSLATOR_ENDPOINT`), and Cloudinary (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_UPLOAD_FOLDER`). Frontend uses `REACT_APP_API_URL` (defaults to `http://localhost:8000`). Never commit or share `.env` values.
+
+Product images use the admin-authorized signed direct-to-Cloudinary flow. Configure the Cloudinary variables in `backend/.env`; the API secret stays server-side and the frontend requests a signature from `/api/admin/products/upload-signature`.
 
 ## Features
 
-- Homepage: hero banner, featured categories (bento), best sellers, value props, new arrivals, CTA band, marquee
+- Homepage: revised bilingual hero messaging, featured categories (bento), best sellers, value props, new arrivals, CTA band, marquee
+- Homepage hero: revised Greek/English business-focused copy, responsive layout, colored emphasis, CTAs below all paragraphs, and trust details (free shipping and Made in Greece; review mention removed)
 
-- Shop: 6 filter dimensions (Category, Material, Price, Color, Availability, Rating) + 4-way sort + URL category param + currency-aware price filter
+- Shop: 5 filter dimensions (Category, Material, Price, Color, Availability) + 4-way sort + URL category param + currency-aware price filter
 
 - Category browsing from MongoDB, with bilingual category names/blurbs and admin-managed category images (URLs or Cloudinary uploads)
 
-- Product detail: image gallery, color/qty selectors, tabs, related products
+- Product detail: image gallery, color/qty selectors, tabs, related products (customer-facing ratings and reviews are deferred)
 
 - Cart drawer + localStorage-persisted cart
 
@@ -78,7 +81,7 @@ npm start
 
 - Custom orders form with file upload placeholder
 
-- Contact form, About, Admin dashboard mockup (stats, charts, tables)
+- Contact form, About, Admin dashboard for products, categories, orders, and tickets
 
 - Footer with logo, links, contact, socials, and AXXIS.dev credit
 

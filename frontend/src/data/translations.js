@@ -45,6 +45,11 @@ export const TRANSLATIONS = {
 
     // Hero
     "hero.eyebrow": "A 3D-Printed Marketplace · Est. 2026 · Athens",
+    "hero.heading": "Smart 3D Printing Solutions for Every Business",
+    "hero.paragraph1": "We create unique products with 3D Printing technology, combining innovation with a professional presentation.",
+    "hero.paragraph2": "From personalized keychains and QR Code Stands to professional signage, logos, and custom-made pieces, we create products tailored to your business’s needs.",
+    "hero.paragraph3": "Your logo. Your design. Your identity.",
+    "hero.paragraph4": "Every idea can become reality!",
     "hero.titleLine1": "Shop Unique",
     "hero.titleLine2a": "3D Printed",
     "hero.titleLine2b": "Products",
@@ -54,7 +59,7 @@ export const TRANSLATIONS = {
     "hero.customBtn": "Request Custom Print",
     "hero.rating": "4.9 · 1.4k reviews",
     "hero.freeShipping": "Free shipping over {amount}",
-    "hero.madeIn": "Made in Athens",
+    "hero.madeIn": "Made in Greece",
 
     // Home sections
     "home.browseBy": "Browse by",
@@ -284,6 +289,7 @@ export const TRANSLATIONS = {
     "common.saving": "Saving…",
     "common.cancel": "Cancel",
     "common.edit": "Edit",
+    "common.delete": "Delete",
     "common.retry": "Retry",
     "common.sending": "Sending…",
     "common.backToDashboard": "Back to dashboard",
@@ -340,6 +346,7 @@ export const TRANSLATIONS = {
     // Products admin
     "products.errors.load": "Could not load products.",
     "products.errors.save": "Could not save product.",
+    "products.errors.delete": "Could not delete product.",
     "products.search": "Search products",
     "products.allCategories": "All categories",
     "products.loading": "Loading products…",
@@ -415,7 +422,9 @@ export const TRANSLATIONS = {
     "changePassword.errors.mismatch": "New passwords do not match.",
     "changePassword.errors.failed": "Could not change password.",
     "products.created": "Product created successfully.",
+    "products.deleted": "Product deleted successfully.",
     "categories.addNew": "Add a new category",
+    "categories.categoryList": "Category List",
     "categories.createCategory": "Create category",
     "categories.updateCategory": "Update category",
     "categories.nameEl": "Category name (Greek)",
@@ -428,8 +437,11 @@ export const TRANSLATIONS = {
     "categories.suggesting": "Suggesting…",
     "categories.translationUnavailable": "Translation suggestions are unavailable. Enter English manually.",
     "categories.created": "Category created successfully.",
+    "categories.updated": "Category updated successfully.",
+    "categories.deleted": "Category deleted successfully.",
     "categories.errors.load": "Could not load categories.",
     "categories.errors.save": "Could not save category.",
+    "categories.errors.delete": "Could not delete category.",
     "categories.errors.nameRequired": "Greek and English names are required.",
     "categories.errors.blurbRequired": "Greek and English descriptions are required.",
 
@@ -502,6 +514,11 @@ export const TRANSLATIONS = {
 
     // Hero
     "hero.eyebrow": "3D Marketplace · Από το 2026 · Αθήνα",
+    "hero.heading": "Έξυπνες λύσεις 3D Printing για κάθε επιχείρηση",
+    "hero.paragraph1": "Δημιουργούμε μοναδικά προϊόντα με τεχνολογία 3D Printing, συνδυάζοντας την καινοτομία με την επαγγελματική προβολή.",
+    "hero.paragraph2": "Από προσωποποιημένα μπρελόκ και QR Code Stands μέχρι επαγγελματικές επιγραφές, λογότυπα και ειδικές κατασκευές, δημιουργούμε προϊόντα προσαρμοσμένα στις ανάγκες της επιχείρησής σου.",
+    "hero.paragraph3": "Το δικό σου λογότυπο. Το δικό σου σχέδιο. Η δική σου ταυτότητα.",
+    "hero.paragraph4": "Κάθε ιδέα μπορεί να γίνει πραγματικότητα!",
     "hero.titleLine1": "Μοναδικά",
     "hero.titleLine2a": "3D Εκτυπωμένα",
     "hero.titleLine2b": "Προϊόντα",
@@ -511,7 +528,7 @@ export const TRANSLATIONS = {
     "hero.customBtn": "Custom Εκτύπωση",
     "hero.rating": "4.9 · 1.4χ κριτικές",
     "hero.freeShipping": "Δωρεάν μεταφορικά άνω των {amount}",
-    "hero.madeIn": "Made in Athens",
+    "hero.madeIn": "Made in Greece",
 
     // Home sections
     "home.browseBy": "Περιήγηση κατά",
@@ -741,6 +758,7 @@ export const TRANSLATIONS = {
     "common.saving": "Αποθήκευση…",
     "common.cancel": "Ακύρωση",
     "common.edit": "Επεξεργασία",
+    "common.delete": "Διαγραφή",
     "common.retry": "Επανάληψη",
     "common.sending": "Αποστολή…",
     "common.backToDashboard": "Επιστροφή στον πίνακα",
@@ -797,6 +815,7 @@ export const TRANSLATIONS = {
     // Products admin
     "products.errors.load": "Αδυναμία φόρτωσης προϊόντων.",
     "products.errors.save": "Αδυναμία αποθήκευσης προϊόντος.",
+    "products.errors.delete": "Αδυναμία διαγραφής προϊόντος.",
     "products.search": "Αναζήτηση προϊόντων",
     "products.allCategories": "Όλες οι κατηγορίες",
     "products.loading": "Φόρτωση προϊόντων…",
@@ -872,7 +891,9 @@ export const TRANSLATIONS = {
     "changePassword.errors.mismatch": "Οι νέοι κωδικοί δεν ταιριάζουν.",
     "changePassword.errors.failed": "Αδυναμία αλλαγής κωδικού.",
     "products.created": "Το προϊόν δημιουργήθηκε με επιτυχία.",
+    "products.deleted": "Το προϊόν διαγράφηκε με επιτυχία.",
     "categories.addNew": "Προσθήκη νέας κατηγορίας",
+    "categories.categoryList": "Λίστα κατηγοριών",
     "categories.createCategory": "Δημιουργία κατηγορίας",
     "categories.updateCategory": "Ενημέρωση κατηγορίας",
     "categories.nameEl": "Όνομα κατηγορίας (Ελληνικά)",
@@ -885,8 +906,11 @@ export const TRANSLATIONS = {
     "categories.suggesting": "Πρόταση…",
     "categories.translationUnavailable": "Οι προτάσεις μετάφρασης δεν είναι διαθέσιμες. Εισάγετε Αγγλικά χειροκίνητα.",
     "categories.created": "Η κατηγορία δημιουργήθηκε με επιτυχία.",
+    "categories.updated": "Η κατηγορία ενημερώθηκε με επιτυχία.",
+    "categories.deleted": "Η κατηγορία διαγράφηκε με επιτυχία.",
     "categories.errors.load": "Αδυναμία φόρτωσης κατηγοριών.",
     "categories.errors.save": "Αδυναμία αποθήκευσης κατηγορίας.",
+    "categories.errors.delete": "Αδυναμία διαγραφής κατηγορίας.",
     "categories.errors.nameRequired": "Απαιτούνται ελληνικό και αγγλικό όνομα.",
     "categories.errors.blurbRequired": "Απαιτούνται ελληνική και αγγλική περιγραφή.",
 

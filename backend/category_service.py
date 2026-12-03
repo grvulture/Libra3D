@@ -182,3 +182,18 @@ async def update_category(db, category_id: str, updates: Dict[str, Any]) -> Dict
     if data:
         await db.categories.update_one({"id": category_id}, {"$set": data})
     return await db.categories.find_one({"id": category_id}, {"_id": 0})
+
+
+async def delete_category(db, category_id: str) -> bool:
+    category_id = validate_category_id(category_id)
+    existing = await db.categories.find_one({"id": category_id}, {"_id": 0})
+    if existing is None:
+        raise ValueError("category not found")
+    in_use = await db.products.count_documents({"category": category_id})
+    if in_use:
+        raise ValueError("category is in use")
+    old_public_id = existing.get("image_public_id") or ""
+    await db.categories.delete_one({"id": category_id})
+    if old_public_id:
+        cloudinary_service.delete_asset(old_public_id)
+    return True

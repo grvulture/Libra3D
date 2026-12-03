@@ -41,6 +41,15 @@ export async function updateCategory(categoryId, payload) {
   return response.data;
 }
 
+
+export async function deleteCategory(categoryId) {
+  const csrfToken = await ensureCsrfToken();
+  const response = await api.delete(`/api/admin/categories/${encodeURIComponent(categoryId)}`, {
+    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+  });
+  return response.data;
+}
+
 export async function suggestCategoryTranslation(text, sourceLang, targetLang) {
   const csrfToken = await ensureCsrfToken();
   const response = await api.post("/api/admin/translate/suggest", {

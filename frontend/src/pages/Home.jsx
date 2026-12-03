@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Sparkles, Layers, Wand2, Star } from "lucide-react";
+import { ArrowRight, Sparkles, Layers, Wand2 } from "lucide-react";
 import { BRAND } from "../data/products";
 import { useCategories } from "../hooks/useCategories";
 import { useProducts } from "../hooks/useProducts";
@@ -22,32 +22,58 @@ const Home = () => {
           <img
             src={BRAND.headerUrl}
             alt="LIBRA 3D Printing"
-            className="w-full h-[460px] sm:h-[520px] lg:h-[640px] object-cover"
+            className="w-full h-[580px] sm:h-[620px] lg:h-[640px] object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0E5A5C]/95 via-[#0E5A5C]/55 to-transparent" />
           <div className="absolute inset-0 grain" />
 
           <div className="absolute inset-0 flex items-center">
-            <div className="max-w-7xl mx-auto px-6 lg:px-10 w-full">
-              <div className="max-w-2xl">
+            <div className="max-w-7xl mx-auto px-6 lg:px-10 w-full pt-20 sm:pt-0">
+              <div className="max-w-3xl lg:max-w-4xl">
                 <div className="eyebrow mb-6 fade-up">{t("hero.eyebrow")}</div>
                 <h1
                   data-testid="hero-headline"
-                  className="font-heading font-black text-4xl sm:text-5xl lg:text-7xl leading-[0.95] tracking-tight text-white fade-up"
+                  className="font-heading font-black text-3xl sm:text-4xl lg:text-5xl xl:text-6xl leading-tight tracking-tight text-white fade-up"
                   style={{ animationDelay: "0.1s" }}
                 >
-                  {t("hero.titleLine1")} <br />
-                  <span className="text-[#D4A53A]">{t("hero.titleLine2a")}</span> {t("hero.titleLine2b")}
+                  {t("hero.heading").split("3D Printing").map((part, i, arr) =>
+                    i < arr.length - 1 ? (
+                      <React.Fragment key={i}>
+                        {part}
+                        <span className="text-[#D4A53A]">3D Printing</span>
+                      </React.Fragment>
+                    ) : (
+                      part
+                    )
+                  )}
                 </h1>
                 <p
-                  className="mt-6 text-base sm:text-lg text-white/85 max-w-xl leading-relaxed fade-up"
+                  className="mt-6 text-base sm:text-lg text-white/85 max-w-2xl lg:max-w-3xl leading-relaxed fade-up"
                   style={{ animationDelay: "0.2s" }}
                 >
-                  {t("hero.subtitle")}
+                  {t("hero.paragraph1")}
+                </p>
+                <p
+                  className="mt-4 text-sm text-[#FFFFD9] max-w-2xl lg:max-w-3xl leading-relaxed fade-up"
+                  style={{ animationDelay: "0.25s" }}
+                >
+                  {t("hero.paragraph2")}
+                </p>
+                <p
+                  className="mt-4 text-base sm:text-lg text-[#D4A53A] font-bold max-w-2xl lg:max-w-3xl leading-relaxed fade-up"
+                  style={{ animationDelay: "0.3s" }}
+                >
+                  {t("hero.paragraph3")}
+                </p>
+                <p
+                  className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl lg:max-w-3xl leading-relaxed fade-up"
+                  style={{ animationDelay: "0.35s" }}
+                >
+                  {t("hero.paragraph4")}
                 </p>
                 <div
                   className="mt-9 flex flex-wrap items-center gap-4 fade-up"
-                  style={{ animationDelay: "0.3s" }}
+                  style={{ animationDelay: "0.4s" }}
                 >
                   <Link to="/shop" className="btn-gold" data-testid="hero-shop-btn">
                     {t("hero.shopBtn")} <ArrowRight size={16} />
@@ -59,12 +85,8 @@ const Home = () => {
 
                 <div
                   className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-xs uppercase tracking-[0.22em] text-white/70 fade-up"
-                  style={{ animationDelay: "0.4s" }}
+                  style={{ animationDelay: "0.45s" }}
                 >
-                  <span className="flex items-center gap-2">
-                    <Star size={13} className="text-[#D4A53A] fill-[#D4A53A]" /> {t("hero.rating")}
-                  </span>
-                  <span>•</span>
                   <span>{t("hero.freeShipping", { amount: formatPrice(75, { fractionDigits: 0 }) })}</span>
                   <span>•</span>
                   <span>{t("hero.madeIn")}</span>

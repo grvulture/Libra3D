@@ -47,6 +47,12 @@ class FakeCollection:
                 for key, value in update.get("$set", {}).items():
                     doc[key] = value
 
+    async def delete_one(self, query):
+        for index, doc in enumerate(self.docs):
+            if _matches(doc, query):
+                del self.docs[index]
+                return
+
     async def count_documents(self, query=None):
         query = query or {}
         return sum(1 for doc in self.docs if _matches(doc, query))
@@ -91,14 +97,14 @@ class FakeDB:
         self.categories = FakeCollection()
 
 
-def make_request(cookies=None, csrf=None):
+def make_request(cookies=None, csrf=None, method="POST"):
     headers = []
     if cookies:
         cookie_header = "; ".join(f"{key}={value}" for key, value in cookies.items())
         headers.append((b"cookie", cookie_header.encode()))
     if csrf:
         headers.append((b"x-csrf-token", csrf.encode()))
-    return Request({"type": "http", "method": "POST", "path": "/", "headers": headers, "client": ("127.0.0.1", 1234)})
+    return Request({"type": "http", "method": method, "path": "/", "headers": headers, "client": ("127.0.0.1", 1234)})
 
 
 async def create_user(db, email, password, role):
@@ -238,3 +244,83 @@ def test_category_create_rejects_unverified_upload(monkeypatch):
         assert getattr(exc, "status_code", None) == 422
     else:
         raise AssertionError("expected 422")
+
+def test_admin_category_list_update_delete(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    admin_token, csrf_token = asyncio.run(auth.create_session(db, admin["_id"]))
+
+    # create
+    payload = {
+        "name": {"el": "Νέα", "en": "New"},
+        "blurb": {"el": "Περιγραφή", "en": "Description"},
+        "image": "",
+    }
+    created = asyncio.run(server.admin_create_category(server.CategoryCreate(**payload), make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token)))
+    assert created["id"] == "new"
+
+    # list
+    listed = asyncio.run(server.get_categories())
+    assert any(c["id"] == "new" for c in listed)
+
+    # update
+    updated = asyncio.run(server.admin_update_category("new", server.CategoryUpdate(name={"el": "Νέα2", "en": "New2"}), make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token)))
+    assert updated["name"]["en"] == "New2"
+
+    # delete success
+    asyncio.run(server.admin_delete_category("new", make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token, method="DELETE")))
+    assert asyncio.run(db.categories.find_one({"id": "new"})) is None
+
+
+def test_category_delete_prevented_when_in_use(monkeypatch):
+    db = FakeDB()
+    monkeypatch.setattr(server, "db", db)
+    admin = asyncio.run(create_user(db, "admin@example.com", "password123456", "admin"))
+    admin_token, csrf_token = asyncio.run(auth.create_session(db, admin["_id"]))
+    asyncio.run(db.categories.insert_one({"id": "cat1", "name": {"el": "Κ", "en": "C"}, "blurb": {"el": "", "en": ""}, "image": "", "image_public_id": ""}))
+    asyncio.run(db.products.insert_one({"id": "p1", "name": "P", "category": "cat1", "price": 10}))
+
+    try:
+        asyncio.run(server.admin_delete_category("cat1", make_request(cookies={auth.SESSION_COOKIE_NAME: admin_token, auth.CSRF_COOKIE_NAME: csrf_token}, csrf=csrf_token, method="DELETE")))
+    except Exception as exc:
+        assert getattr(exc, "status_code", None) == 409
+    else:
+        raise AssertionError("expected 409")
+
+    # service-level
+    try:
+        asyncio.run(category_service.delete_category(db, "cat1"))
+    except ValueError as exc:
+        assert "in use" in str(exc)
+    else:
+        raise AssertionError("expected in use")
+
+
+def test_category_validation_duplicate_and_invalid_id():
+    db = FakeDB()
+    # invalid id
+    try:
+        asyncio.run(category_service.validate_category_id("Bad ID"))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected invalid")
+    # duplicate create
+    asyncio.run(db.categories.insert_one({"id": "dup", "name": {"el": "Α", "en": "A"}, "blurb": {"el": "", "en": ""}, "image": "", "image_public_id": ""}))
+    try:
+        asyncio.run(category_service.create_category(db, {"id": "dup", "name": {"el": "Β", "en": "B"}, "blurb": {"el": "Π", "en": "D"}, "image": ""}))
+    except ValueError as exc:
+        assert "already exists" in str(exc)
+    else:
+        raise AssertionError("expected duplicate")
+
+
+def test_category_not_found_delete():
+    db = FakeDB()
+    try:
+        asyncio.run(category_service.delete_category(db, "missing"))
+    except ValueError as exc:
+        assert "not found" in str(exc)
+    else:
+        raise AssertionError("expected not found")

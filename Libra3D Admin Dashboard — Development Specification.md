@@ -123,7 +123,7 @@ Do not build chat integration now, but keep ticket/message boundaries extensible
 - Stage 0 — Reconnaissance and plan: complete.
 - Stage 1 — Backend authentication and role foundation: complete, including shared users collection, bootstrap, sessions, CSRF, rate limiting, and password change.
 - Stage 2 — Support-ticket vertical slice: complete, including persisted tickets/messages, guest access links, admin/support ticket management, and notification persistence/retry.
-- Stage 3 — Product/category vertical slice: complete, including admin product CRUD over the MongoDB-backed product catalogue, bilingual MongoDB-backed category management, admin category creation, and admin-authorized signed direct-to-Cloudinary category image uploads with backend verification.
+- Stage 3 — Product/category vertical slice: complete, including admin product CRUD over the MongoDB-backed product catalogue, bilingual MongoDB-backed category management, admin category creation, admin-authorized signed direct-to-Cloudinary category image uploads with backend verification, and admin-authorized signed direct-to-Cloudinary product image uploads with backend verification. The admin product form uses server-generated IDs, bilingual Greek/English names and descriptions, multiple Cloudinary image uploads, and derived Best Seller/New badges.
 - Stage 4 — Order vertical slice: complete, including persisted checkout orders, server-side totals, and admin order management.
 - Stage 5 — Hardening/handoff: complete for implemented scope, including request deduplication, timing/index hardening, and documentation.
 
@@ -131,6 +131,7 @@ Completed scope also includes:
 - Authenticated password change at `/account/password`.
 - Support-account provisioning via `backend/provision_support.py`.
 - Idempotent, non-destructive product seeding via `backend/seed_products.py`.
+- Storefront homepage hero updated with revised Greek/English business-focused messaging, responsive layout, colored emphasis, CTAs below the copy, and updated trust details (free shipping and Made in Greece; review mention removed).
 
 Deferred work:
 - Stripe Checkout and Stripe Tax.
@@ -141,6 +142,7 @@ Deferred work:
 - Real MongoDB integration/concurrency tests.
 - Category deletion and category ID changes (not implemented; requires a safe policy for products referencing a category).
 - DeepL translation suggestions (optional; not operational unless configured and verified).
+- Customer-facing product rating and review UI is intentionally hidden/deferred. Existing rating/review fields and product data are retained for future use, but the feature is not available to customers.
 
 ## **9. Acceptance criteria**
 

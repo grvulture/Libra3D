@@ -56,6 +56,12 @@ class FakeCollection:
                 new_doc["_id"] = str(uuid.uuid4())
             self.docs.append(new_doc)
 
+    async def delete_one(self, query):
+        for index, doc in enumerate(self.docs):
+            if all(doc.get(k) == v for k, v in query.items()):
+                del self.docs[index]
+                return
+
     async def count_documents(self, query=None):
         query = query or {}
         if "$or" in query:
@@ -467,3 +473,29 @@ def test_admin_order_route_authorization(monkeypatch):
             assert getattr(exc, "status_code", None) in (401, 403)
         else:
             raise AssertionError("expected auth error")
+
+
+def test_product_deletion_preserves_order_snapshots():
+    db = FakeDB()
+    seed_product(db, price=38)
+    from order_schemas import OrderCreate
+    payload = OrderCreate(
+        email="buyer@example.com",
+        first_name="Buyer",
+        last_name="Example",
+        shipping_address="Street 1",
+        city="Athens",
+        postal_code="12345",
+        country="Greece",
+        items=[{"product_id": "p1", "quantity": 2, "color": "Petrol"}],
+    )
+    order = asyncio.run(order_service.create_order(db, payload, source="storefront", created_by=None, ip=None))
+    original_items = [dict(item) for item in order["items"]]
+    original_total = order["total"]
+
+    asyncio.run(product_service.delete_product(db, "p1"))
+    assert asyncio.run(db.products.find_one({"id": "p1"})) is None
+
+    stored_order = asyncio.run(db.orders.find_one({"id": order["id"]}))
+    assert stored_order["items"] == original_items
+    assert stored_order["total"] == original_total

@@ -36,6 +36,15 @@ export async function updateAdminProduct(productId, payload) {
 }
 
 
+export async function deleteAdminProduct(productId) {
+  const csrfToken = await ensureCsrfToken();
+  const response = await api.delete(`/api/admin/products/${encodeURIComponent(productId)}`, {
+    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+  });
+  return response.data;
+}
+
+
 export async function fetchProductUploadSignature() {
   const csrfToken = await ensureCsrfToken();
   const response = await api.post("/api/admin/products/upload-signature", null, {

@@ -19,6 +19,7 @@ import Contact from "./pages/Contact";
 import Admin from "./pages/Admin";
 import AdminProducts from "./pages/AdminProducts";
 import AdminCategories from "./pages/AdminCategories";
+import AdminCategoryList from "./pages/AdminCategoryList";
 import AdminOrders from "./pages/AdminOrders";
 import AdminOrderDetail from "./pages/AdminOrderDetail";
 import AdminOrderCreate from "./pages/AdminOrderCreate";
@@ -53,6 +54,8 @@ function App() {
             <Route path="/admin/products" element={<ProtectedRoute allowedRoles={["admin"]}><AdminProducts /></ProtectedRoute>} />
             <Route path="/admin/products/new" element={<ProtectedRoute allowedRoles={["admin"]}><AdminProducts /></ProtectedRoute>} />
             <Route path="/admin/categories/new" element={<ProtectedRoute allowedRoles={["admin"]}><AdminCategories /></ProtectedRoute>} />
+            <Route path="/admin/categories" element={<ProtectedRoute allowedRoles={["admin"]}><AdminCategoryList /></ProtectedRoute>} />
+            <Route path="/admin/categories/:categoryId/edit" element={<ProtectedRoute allowedRoles={["admin"]}><AdminCategories /></ProtectedRoute>} />
             <Route path="/admin/orders" element={<ProtectedRoute allowedRoles={["admin"]}><AdminOrders /></ProtectedRoute>} />
             <Route path="/admin/orders/new" element={<ProtectedRoute allowedRoles={["admin"]}><AdminOrderCreate /></ProtectedRoute>} />
             <Route path="/admin/orders/:id" element={<ProtectedRoute allowedRoles={["admin"]}><AdminOrderDetail /></ProtectedRoute>} />

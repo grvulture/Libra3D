@@ -15,6 +15,7 @@ Project root: `/home/grvulture/projects/libra3d`
 - Admin dashboard, product management, category management, order management, and ticket management are implemented for authorized roles.
 - Checkout persists orders with server-calculated totals.
 - Informational/showcase pages and the dashboard's mock revenue/request data remain prototype content.
+- Homepage hero uses revised Greek/English business-focused messaging, responsive layout, colored emphasis, CTAs below the copy, and updated trust details (free shipping and "Made in Greece"; review mention removed).
 
 ## Run locally
 
@@ -79,6 +80,7 @@ All API routes use the `/api` prefix.
 - Auth/session: `/api/auth/csrf`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `POST /api/auth/password`
 - Admin categories: `POST /api/admin/categories`, `PATCH /api/admin/categories/{category_id}`, `POST /api/admin/categories/upload-signature` (admin only)
 - Admin products: `/api/admin/products` (GET, POST, PATCH)
+- Admin product images: `POST /api/admin/products/upload-signature` (admin only; signed direct-to-Cloudinary upload; backend verifies asset before persistence)
 - Tickets: public ticket creation/access endpoints and admin/support ticket endpoints under `/api/admin/tickets`
 - Orders: `POST /api/orders`; admin order endpoints under `/api/admin/orders`
 - Status checks: `/api/status`
@@ -103,6 +105,14 @@ Products:
 - Admin product management uses `/api/admin/products`; product changes update the same MongoDB collection read by `/api/products`.
 - Product `name` and `description` are stored as bilingual objects (`{ "el": ..., "en": ... }`) for new/edited products, consistent with categories. Legacy string values are treated as English during reads, edits, search, and order snapshots; no live database migration is performed.
 - The initial import inserted 8 products. Reruns are idempotent and skip existing documents.
+
+Products:
+- Product IDs are generated server-side during creation; the admin form does not edit IDs.
+- Product `name` and `description` are stored as bilingual objects (`{ "el": ..., "en": ... }`) for new/edited products; legacy string values are treated as English during reads, edits, search, and order snapshots. No live migration is performed.
+- The singular `material`, manual `rating`/`reviews`, and manual `bestSeller`/`new` controls are no longer part of the admin product form. `bestSeller` and `new` are derived on read from persisted order data and product creation timestamps.
+- Best Seller means at least 10 non-cancelled sold units by default (`PRODUCT_BEST_SELLER_MIN_SOLD_QUANTITY`); New means created within 30 days by default (`PRODUCT_NEW_DAYS`).
+- Product images support multiple Cloudinary uploads through the signed direct-upload flow; the backend validates image type/size and verifies the uploaded asset before persisting its URL/public ID.
+- Customer-facing rating/review UI is intentionally hidden/deferred. Existing rating/review fields and product data are retained for future use, but the feature is not available to customers. Do not re-enable or build the UI without an explicit owner decision.
 
 Categories:
 - Category records live in the MongoDB `categories` collection with bilingual `name` and `blurb` objects (`{ el, en }`) plus an image URL/public ID.
