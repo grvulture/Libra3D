@@ -16,6 +16,7 @@ Project root: `/home/grvulture/projects/libra3d`
 - Checkout persists orders with server-calculated totals.
 - Informational/showcase pages and the dashboard's mock revenue/request data remain prototype content.
 - Homepage hero uses revised Greek/English business-focused messaging, responsive layout, colored emphasis, CTAs below the copy, and updated trust details (free shipping and "Made in Greece"; review mention removed).
+- Homepage section after Best Sellers uses revised Greek/English business-focused copy (heading, two-paragraph intro, five bullet points), an updated yellow studio note without its previous heading, and preserves the existing photo, 01–03 process frames, and CTA button.
 
 ## Run locally
 

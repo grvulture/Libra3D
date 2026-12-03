@@ -132,6 +132,7 @@ Completed scope also includes:
 - Support-account provisioning via `backend/provision_support.py`.
 - Idempotent, non-destructive product seeding via `backend/seed_products.py`.
 - Storefront homepage hero updated with revised Greek/English business-focused messaging, responsive layout, colored emphasis, CTAs below the copy, and updated trust details (free shipping and Made in Greece; review mention removed).
+- Storefront homepage section after Best Sellers updated with revised Greek/English business-focused messaging, a two-paragraph intro, a five-item bullet list, and an updated yellow studio note; the existing photo, 01–03 process frames, and CTA button are preserved.
 
 Deferred work:
 - Stripe Checkout and Stripe Tax.

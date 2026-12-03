@@ -157,6 +157,8 @@ async def enrich_products(db, products: List[Dict[str, Any]]) -> List[Dict[str, 
         else:
             item["bestSeller"] = False
         item["new"] = _is_new(item.get("created_at"))
+        if not isinstance(item.get("customizable"), bool):
+            item["customizable"] = True
         enriched.append(item)
     return enriched
 
@@ -219,6 +221,11 @@ async def create_product(db, payload: Dict[str, Any]):
     existing = await db.products.find_one({"id": data["id"]}, {"_id": 1})
     if existing is not None:
         raise ValueError("product id already exists")
+    if "customizable" in data:
+        if not isinstance(data["customizable"], bool):
+            raise ValueError("customizable must be a boolean")
+    else:
+        data["customizable"] = True
     data["name"] = _normalize_localized_text(data.get("name"), "name", 200, required=True)
     data["description"] = _normalize_localized_text(data.get("description"), "description", 10000, required=False)
     if data["description"] is None:
@@ -259,6 +266,9 @@ async def update_product(db, product_id: str, updates: Dict[str, Any]):
         data["description"] = normalized_description if normalized_description is not None else {}
     if "category" in data and data["category"] is not None:
         await validate_category(db, data["category"])
+    if "customizable" in data:
+        if not isinstance(data["customizable"], bool):
+            raise ValueError("customizable must be a boolean")
     result = await db.products.find_one({"id": product_id}, {"_id": 1})
     if result is None:
         raise ValueError("product not found")

@@ -6,7 +6,7 @@ import os
 import logging
 import requests
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, StrictBool
 from typing import Dict, List, Optional, Union
 import time
 import uuid
@@ -130,6 +130,7 @@ class Product(BaseModel):
     description: Union[str, Dict[str, str]] = ""
     images: List[str] = []
     new: bool = False
+    customizable: bool = True
     created_at: Optional[datetime] = None
     sold_quantity: int = 0
 
@@ -149,6 +150,7 @@ class ProductCreate(BaseModel):
     dimensions: str = Field(default="", max_length=120)
     description: Union[str, Dict[str, str]] = Field(default="", max_length=10000)
     images: List[str] = Field(default_factory=list, max_length=20)
+    customizable: StrictBool = True
 
 
 class ProductUpdate(BaseModel):
@@ -166,6 +168,7 @@ class ProductUpdate(BaseModel):
     dimensions: Optional[str] = Field(default=None, max_length=120)
     description: Optional[Union[str, Dict[str, str]]] = Field(default=None)
     images: Optional[List[str]] = Field(default=None, max_length=20)
+    customizable: Optional[StrictBool] = None
 
 
 class LocalizedText(BaseModel):

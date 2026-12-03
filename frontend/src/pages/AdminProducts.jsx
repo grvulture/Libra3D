@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
 import { localizedText } from "../utils/productLocale";
 import { useCategories } from "../hooks/useCategories";
+import { Switch } from "../components/ui/switch";
 import { fetchAdminProducts, createAdminProduct, updateAdminProduct, deleteAdminProduct, uploadProductImageDirect } from "../api/adminProducts";
 import { suggestCategoryTranslation } from "../api/categories";
 
@@ -13,6 +14,7 @@ const emptyForm = {
   category: "",
   price: "",
   inStock: true,
+  customizable: true,
   materials: "",
   colors: "",
   dimensions: "",
@@ -165,6 +167,7 @@ const AdminProducts = () => {
         category: form.category,
         price,
         inStock: form.inStock,
+        customizable: form.customizable,
         materials: splitList(form.materials),
         colors: splitList(form.colors),
         dimensions: form.dimensions.trim(),
@@ -202,6 +205,7 @@ const AdminProducts = () => {
       category: product.category || categories[0]?.id || "",
       price: String(product.price ?? ""),
       inStock: Boolean(product.inStock),
+      customizable: product.customizable !== false,
       materials: (product.materials || []).join(", "),
       colors: (product.colors || []).join(", "),
       dimensions: product.dimensions || "",
@@ -401,6 +405,10 @@ const AdminProducts = () => {
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={form.inStock} onChange={(e) => setField("inStock", e.target.checked)} />
             <span>{t("common.inStock")}</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <Switch checked={form.customizable} onCheckedChange={(value) => setField("customizable", value)} />
+            <span>Προσωποποίηση/Customizable</span>
           </label>
         </div>
         <div className="flex gap-3">

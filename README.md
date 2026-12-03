@@ -68,6 +68,7 @@ Product images use the admin-authorized signed direct-to-Cloudinary flow. Config
 
 - Homepage: revised bilingual hero messaging, featured categories (bento), best sellers, value props, new arrivals, CTA band, marquee
 - Homepage hero: revised Greek/English business-focused copy, responsive layout, colored emphasis, CTAs below all paragraphs, and trust details (free shipping and Made in Greece; review mention removed)
+- Homepage section after Best Sellers: revised Greek/English business-focused copy, two-paragraph intro, five bullet points, and updated yellow studio note; existing photo, 01–03 process frames, and CTA preserved
 
 - Shop: 5 filter dimensions (Category, Material, Price, Color, Availability) + 4-way sort + URL category param + currency-aware price filter
 
