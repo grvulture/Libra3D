@@ -232,7 +232,7 @@ const Home = () => {
           <div className="lg:col-span-7 order-1 lg:order-2 relative">
             <div className="aspect-[4/3] overflow-hidden border border-[#D4A53A]/20 relative">
               <img
-                src="https://images.unsplash.com/photo-1631729371254-42c2892f0e6e?auto=format&fit=crop&w=1200&q=70"
+                src="https://res.cloudinary.com/dgqauplm/image/upload/v1796430254/libra3d/categories/libra3d/categories/7cc2fcb31d1c42d09967a0e85f6171e5.jpg"
                 alt="3D printing studio"
                 className="w-full h-full object-cover"
               />
