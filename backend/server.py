@@ -113,7 +113,7 @@ class StatusCheckCreate(BaseModel):
     client_name: str
 
 class Product(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="allow")
 
     id: str
     name: Union[str, Dict[str, str]]
@@ -135,12 +135,12 @@ class Product(BaseModel):
     sold_quantity: int = 0
 
 class ProductCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="allow")
 
     id: Optional[str] = Field(default=None, min_length=1, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     name: Union[str, Dict[str, str]]
     category: str
-    price: float = Field(ge=0, le=1000000)
+    price: Optional[float] = Field(default=None, ge=0, le=1000000)
     rating: float = Field(default=0, ge=0, le=5)
     reviews: int = Field(default=0, ge=0)
     inStock: bool = True
@@ -154,7 +154,7 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="allow")
 
     name: Optional[Union[str, Dict[str, str]]] = Field(default=None)
     category: Optional[str] = None

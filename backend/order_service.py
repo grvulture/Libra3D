@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 import auth
 import product_service
+import pricing
 import ticket_service
 from order_schemas import OrderCreate, OrderItemInput
 
@@ -37,6 +38,27 @@ def shipping_for_subtotal(subtotal):
     return 0.0 if subtotal >= SHIPPING_THRESHOLD else SHIPPING_COST
 
 
+def _product_pricing(product):
+    for key in ("pricing", "prices", "price_schedules"):
+        value = product.get(key)
+        if isinstance(value, dict):
+            return value
+    if isinstance(product.get("base_price"), dict):
+        return {
+            "base": product.get("base_price"),
+            "reverse_side": product.get("reverse_side_price"),
+            "design": product.get("design_price"),
+        }
+    return None
+
+
+def _product_base_schedule(product):
+    container = _product_pricing(product)
+    if isinstance(container, dict) and "base" in container:
+        return container.get("base")
+    return container
+
+
 async def _canonical_items(db, items: List[OrderItemInput]):
     if not items:
         raise ValueError("cart is empty")
@@ -53,7 +75,11 @@ async def _canonical_items(db, items: List[OrderItemInput]):
             color = product["colors"][0]
         if color is not None and product.get("colors") and color not in product["colors"]:
             raise ValueError(f"invalid color for product: {item.product_id}")
-        unit_price = float(product["price"])
+        schedule = _product_base_schedule(product)
+        unit_price, applied_tier, price_mode = pricing.resolve_unit_price(
+            schedule, item.quantity, product.get("price")
+        )
+        unit_price = float(unit_price)
         line_total = money(unit_price * item.quantity)
         subtotal = money(subtotal + line_total)
         result.append(
@@ -65,6 +91,15 @@ async def _canonical_items(db, items: List[OrderItemInput]):
                 "quantity": item.quantity,
                 "unit_price": unit_price,
                 "line_total": line_total,
+                "price_mode": price_mode,
+                "applied_tier": applied_tier,
+                "pricing_snapshot": {
+                    "base": {
+                        "mode": price_mode,
+                        "unit_price": unit_price,
+                        "tier": applied_tier,
+                    }
+                },
             }
         )
     shipping = shipping_for_subtotal(subtotal)

@@ -9,7 +9,7 @@ const SHIPPING_THRESHOLD = 75; // EUR
 const SHIPPING_FEE = 8.5; // EUR
 
 export const CartDrawer = () => {
-  const { drawerOpen, setDrawerOpen, items, updateQty, removeItem, subtotal } = useCart();
+  const { drawerOpen, setDrawerOpen, items, updateQty, removeItem, subtotal, lineTotalFor } = useCart();
   const { t, formatPrice, lang } = useLocale();
   const navigate = useNavigate();
 
@@ -121,7 +121,7 @@ export const CartDrawer = () => {
                     </button>
                   </div>
                   <div className="text-[#D4A53A] font-bold">
-                    {formatPrice(item.price * item.qty)}
+                    {formatPrice(lineTotalFor(item))}
                   </div>
                 </div>
               </div>

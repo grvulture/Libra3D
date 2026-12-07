@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import category_service
+import pricing
+import pricing as _pricing_mod
 
 ALLOWED_CATEGORIES = category_service.LEGACY_CATEGORY_IDS
 
@@ -48,6 +50,306 @@ def _clean_materials(value: Any) -> List[str]:
     return []
 
 
+
+
+
+_BASE_CONTAINER_KEYS = ("base", "base_price", "basePrice", "primary", "main", "product", "core", "standard")
+_REVERSE_CONTAINER_KEYS = ("reverse_side", "reverseSide", "reverse", "reverse_side_printing", "reverse_printing",
+                          "flip_side", "flip", "back", "back_side", "second_side", "printing_reverse")
+_DESIGN_CONTAINER_KEYS = ("design", "design_price", "designPrice", "maketa", "maketa_price", "maketaPrice",
+                          "template", "artwork", "macro")
+_CONTAINER_NAMES = ("pricing", "prices", "price_schedules", "priceSchedules", "schedules", "price_schedule_map")
+_BASE_ALIASES = ("base_price", "basePrice", "price_schedule", "priceSchedule", "base_price_schedule",
+                 "base_schedule", "basePriceSchedule")
+_REVERSE_ALIASES = ("reverse_side_price", "reverseSidePrice", "reverse_price", "reversePrice",
+                    "flip_side_price", "flipSidePrice", "back_price", "backPrice",
+                    "reverse_side_price_schedule", "reversePriceSchedule")
+_DESIGN_ALIASES = ("design_price", "designPrice", "maketa_price", "maketaPrice",
+                   "design_price_schedule", "designPriceSchedule", "maketaPriceSchedule")
+
+
+def _first_dict(data, keys):
+    for key in keys:
+        value = data.get(key)
+        if isinstance(value, dict):
+            return key, value
+    return None, None
+
+
+def _raw_from_container(container, candidate_keys):
+    if not isinstance(container, dict):
+        return None, False
+    for key in candidate_keys:
+        if key in container:
+            return container.get(key), True
+    return None, False
+
+
+def _raw_from_aliases(data, alias_keys):
+    for key in alias_keys:
+        if key in data:
+            return data.get(key), True
+    return None, False
+
+
+def _existing_pricing(existing):
+    container = None
+    for name in _CONTAINER_NAMES:
+        if isinstance(existing.get(name), dict):
+            container = existing.get(name)
+            break
+    pricing = {}
+    if isinstance(container, dict):
+        pricing = dict(container)
+    # top-level aliases
+    for field, aliases, container_keys in (
+        ("base", _BASE_ALIASES, _BASE_CONTAINER_KEYS),
+        ("reverse_side", _REVERSE_ALIASES, _REVERSE_CONTAINER_KEYS),
+        ("design", _DESIGN_ALIASES, _DESIGN_CONTAINER_KEYS),
+    ):
+        if field not in pricing or pricing.get(field) is None:
+            raw, found = _raw_from_aliases(existing, aliases)
+            if found:
+                pricing[field] = raw
+            else:
+                # maybe stored under container key already handled
+                r2, f2 = _raw_from_container(pricing, container_keys)
+                if f2:
+                    pricing[field] = r2
+    # base from legacy price
+    if pricing.get("base") is None:
+        price = existing.get("price")
+        if isinstance(price, dict):
+            pricing["base"] = price
+        elif price is not None:
+            pricing["base"] = price
+    if pricing.get("base") is None:
+        pricing["base"] = 0
+    pricing.setdefault("reverse_side", None)
+    pricing.setdefault("design", None)
+    # normalize base
+    try:
+        pricing["base"] = _pricing_mod.normalize_price_schedule(pricing.get("base"), field="base price", required=True) if False else pricing_mod_normalize(pricing.get("base"), "base price", True)
+    except Exception:
+        pass
+    return pricing
+
+
+# avoid name collision; use pricing module
+def pricing_mod_normalize(value, field, required):
+    return _pricing_mod.normalize_price_schedule(value, field=field, required=required)
+
+
+def _normalize_existing_pricing(existing):
+    container = None
+    for name in _CONTAINER_NAMES:
+        if isinstance(existing.get(name), dict):
+            container = existing.get(name)
+            break
+    pricing = {}
+    if isinstance(container, dict):
+        pricing = dict(container)
+    for field, aliases, container_keys in (
+        ("base", _BASE_ALIASES, _BASE_CONTAINER_KEYS),
+        ("reverse_side", _REVERSE_ALIASES, _REVERSE_CONTAINER_KEYS),
+        ("design", _DESIGN_ALIASES, _DESIGN_CONTAINER_KEYS),
+    ):
+        if field not in pricing or pricing.get(field) is None:
+            raw, found = _raw_from_aliases(existing, aliases)
+            if found:
+                pricing[field] = raw
+            else:
+                r2, f2 = _raw_from_container(pricing, container_keys)
+                if f2:
+                    pricing[field] = r2
+    if pricing.get("base") is None:
+        price = existing.get("price")
+        if isinstance(price, dict):
+            pricing["base"] = price
+        elif price is not None:
+            pricing["base"] = price
+    if pricing.get("base") is None:
+        pricing["base"] = 0
+    pricing.setdefault("reverse_side", None)
+    pricing.setdefault("design", None)
+    # normalize
+    try:
+        pricing["base"] = _pricing_mod.normalize_price_schedule(pricing.get("base"), field="base price", required=True)
+    except Exception:
+        try:
+            pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True)
+        except Exception:
+            pass
+    if pricing.get("reverse_side") is not None:
+        try:
+            pricing["reverse_side"] = _pricing_mod.normalize_price_schedule(pricing.get("reverse_side"), field="reverse-side price", required=False)
+        except Exception:
+            pricing["reverse_side"] = None
+    if pricing.get("design") is not None:
+        try:
+            pricing["design"] = _pricing_mod.normalize_price_schedule(pricing.get("design"), field="design price", required=False)
+        except Exception:
+            pricing["design"] = None
+    return pricing
+
+
+def _apply_pricing(data, existing, partial=False):
+    # determine if any pricing-related input present
+    relevant_keys = set(_CONTAINER_NAMES) | set(_BASE_ALIASES) | set(_REVERSE_ALIASES) | set(_DESIGN_ALIASES) | {"price"}
+    present = [k for k in relevant_keys if k in data]
+    # also container nested keys already counted via container
+    if partial and not present:
+        return
+    pricing = _normalize_existing_pricing(existing) if partial else _normalize_existing_pricing({})
+    # If creating and no existing, base default 0? We'll handle.
+    if not partial:
+        pricing = {"base": 0, "reverse_side": None, "design": None}
+    # container
+    container = None
+    container_key = None
+    for name in _CONTAINER_NAMES:
+        if isinstance(data.get(name), dict):
+            container = data.pop(name)
+            container_key = name
+            break
+    # pop top-level aliases from data as we consume
+    # base
+    base_raw = None
+    base_found = False
+    if container is not None:
+        r, f = _raw_from_container(container, _BASE_CONTAINER_KEYS)
+        if f:
+            base_raw = r
+            base_found = True
+    r, f = _raw_from_aliases(data, _BASE_ALIASES)
+    if f:
+        base_raw = r
+        base_found = True
+        for k in _BASE_ALIASES:
+            data.pop(k, None)
+    # price
+    if "price" in data:
+        val = data.get("price")
+        if isinstance(val, dict):
+            base_raw = val
+            base_found = True
+            data.pop("price", None)
+        elif isinstance(val, (int, float, str)) and not isinstance(val, bool):
+            # only treat as base fixed if schedule not explicitly provided separately
+            if not base_found:
+                base_raw = val
+                base_found = True
+                data.pop("price", None)
+    # reverse
+    reverse_raw = None
+    reverse_found = False
+    if container is not None:
+        r, f = _raw_from_container(container, _REVERSE_CONTAINER_KEYS)
+        if f:
+            reverse_raw = r
+            reverse_found = True
+    r, f = _raw_from_aliases(data, _REVERSE_ALIASES)
+    if f:
+        reverse_raw = r
+        reverse_found = True
+        for k in _REVERSE_ALIASES:
+            data.pop(k, None)
+    # design
+    design_raw = None
+    design_found = False
+    if container is not None:
+        r, f = _raw_from_container(container, _DESIGN_CONTAINER_KEYS)
+        if f:
+            design_raw = r
+            design_found = True
+    r, f = _raw_from_aliases(data, _DESIGN_ALIASES)
+    if f:
+        design_raw = r
+        design_found = True
+        for k in _DESIGN_ALIASES:
+            data.pop(k, None)
+
+    if partial:
+        if not (base_found or reverse_found or design_found or container_key):
+            # nothing pricing-related
+            return
+        if base_found:
+            if base_raw is None:
+                pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True) if False else 0
+                try:
+                    pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True)
+                except Exception:
+                    pass
+            else:
+                try:
+                    pricing["base"] = _pricing_mod.normalize_price_schedule(base_raw, field="base price", required=True)
+                except Exception:
+                    raise
+        if reverse_found:
+            if reverse_raw is None:
+                pricing["reverse_side"] = None
+            else:
+                try:
+                    pricing["reverse_side"] = _pricing_mod.normalize_price_schedule(reverse_raw, field="reverse-side price", required=False)
+                except Exception:
+                    raise
+        if design_found:
+            if design_raw is None:
+                pricing["design"] = None
+            else:
+                try:
+                    pricing["design"] = _pricing_mod.normalize_price_schedule(design_raw, field="design price", required=False)
+                except Exception:
+                    raise
+    else:
+        # create
+        if base_found and base_raw is not None:
+            pricing["base"] = _pricing_mod.normalize_price_schedule(base_raw, field="base price", required=True)
+        elif not base_found:
+            # try price already popped? use 0
+            pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True)
+        if reverse_found:
+            pricing["reverse_side"] = _pricing_mod.normalize_price_schedule(reverse_raw, field="reverse-side price", required=False) if reverse_raw is not None else None
+        else:
+            pricing["reverse_side"] = None
+        if design_found:
+            pricing["design"] = _pricing_mod.normalize_price_schedule(design_raw, field="design price", required=False) if design_raw is not None else None
+        else:
+            pricing["design"] = None
+
+    # ensure base
+    if pricing.get("base") is None:
+        pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True)
+    pricing.setdefault("reverse_side", None)
+    pricing.setdefault("design", None)
+
+    # legacy price number from base
+    base_min = _pricing_mod.min_price(pricing.get("base")) if hasattr(pricing, "min_price") else None
+    if base_min is None:
+        try:
+            base_min = _pricing_mod.min_price(pricing["base"])
+        except Exception:
+            base_min = 0
+    # pricing module function
+    base_min = _pricing_mod.min_price(pricing["base"])
+    data["price"] = base_min
+
+    # store canonical + aliases
+    data["pricing"] = pricing
+    data["prices"] = {k: (v if not isinstance(v, dict) else dict(v)) for k, v in pricing.items()}
+    data["price_schedules"] = {k: (v if not isinstance(v, dict) else dict(v)) for k, v in pricing.items()}
+    # top-level schedules
+    data["base_price"] = dict(pricing["base"]) if isinstance(pricing["base"], dict) else pricing["base"]
+    data["basePrice"] = data["base_price"]
+    data["reverse_side_price"] = (dict(pricing["reverse_side"]) if isinstance(pricing["reverse_side"], dict) else pricing["reverse_side"])
+    data["reverseSidePrice"] = data["reverse_side_price"]
+    data["reverse_price"] = data["reverse_side_price"]
+    data["reversePrice"] = data["reverse_side_price"]
+    data["flip_side_price"] = data["reverse_side_price"]
+    data["design_price"] = (dict(pricing["design"]) if isinstance(pricing["design"], dict) else pricing["design"])
+    data["designPrice"] = data["design_price"]
+    data["maketa_price"] = data["design_price"]
+    data["maketaPrice"] = data["design_price"]
 
 
 def _normalize_localized_text(value: Any, field: str, max_length: int, required: bool = False) -> Any:
@@ -211,6 +513,7 @@ async def create_product(db, payload: Dict[str, Any]):
     for key in ("bestSeller", "new", "sold_quantity"):
         data.pop(key, None)
     data.pop("created_at", None)
+    _apply_pricing(data, {}, partial=False)
     await validate_category(db, data["category"])
     if not data.get("id"):
         data["id"] = await _unique_product_id(db, slugify(str(data.get("name") or "")))
@@ -259,6 +562,10 @@ async def update_product(db, product_id: str, updates: Dict[str, Any]):
     data = dict(updates)
     for key in ("bestSeller", "new", "sold_quantity", "created_at", "id"):
         data.pop(key, None)
+    existing = await db.products.find_one({"id": product_id}, {"_id": 0})
+    if existing is None:
+        raise ValueError("product not found")
+    _apply_pricing(data, existing, partial=True)
     if "name" in data:
         data["name"] = _normalize_localized_text(data.get("name"), "name", 200, required=True)
     if "description" in data:

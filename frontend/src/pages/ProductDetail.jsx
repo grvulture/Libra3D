@@ -6,6 +6,7 @@ import { useProducts } from "../hooks/useProducts";
 import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { localizedText } from "../utils/productLocale";
+import { productBaseSchedule, isTieredSchedule, minSchedulePrice, resolveUnitPrice, scheduleTiers } from "../utils/pricing";
 import { ProductCard } from "../components/ProductCard";
 import { Switch } from "../components/ui/switch";
 
@@ -25,6 +26,7 @@ const ProductDetail = () => {
   const { t, formatPrice, lang } = useLocale();
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
+  const [showDiscounts, setShowDiscounts] = useState(false);
   const [color, setColor] = useState(null);
   const [tab, setTab] = useState("description");
   const [customizeEnabled, setCustomizeEnabled] = useState(false);
@@ -150,12 +152,66 @@ const ProductDetail = () => {
             </span>
           </div>
 
-          <div className="mt-6 flex items-end gap-3">
-            <span data-testid="product-price" className="font-heading font-black text-4xl text-[#D4A53A]">
-              {formatPrice(product.price)}
-            </span>
-            <span className="text-white/40 text-sm line-through mb-1.5">{formatPrice(product.price * 1.2)}</span>
-          </div>
+          {(() => {
+            const baseSchedule = productBaseSchedule(product);
+            const tiered = isTieredSchedule(baseSchedule);
+            const selectedPrice = resolveUnitPrice(baseSchedule, qty, product.price);
+            const fromPrice = minSchedulePrice(baseSchedule, product.price);
+            return (
+              <>
+                <div className="mt-6 flex items-end gap-3 flex-wrap">
+                  {tiered && (
+                    <span className="text-xs uppercase tracking-[0.22em] text-white/60 mb-1.5">
+                      {t("common.from")} {formatPrice(fromPrice)}
+                    </span>
+                  )}
+                  <span data-testid="product-price" className="font-heading font-black text-4xl text-[#D4A53A]">
+                    {formatPrice(selectedPrice)}
+                  </span>
+                  <span className="text-white/40 text-sm line-through mb-1.5">{formatPrice(product.price * 1.2)}</span>
+                  {tiered && (
+                    <button
+                      type="button"
+                      data-testid="product-qty-discount-info"
+                      aria-expanded={showDiscounts}
+                      aria-controls="quantity-discounts"
+                      onClick={() => setShowDiscounts((v) => !v)}
+                      className="h-8 w-8 flex items-center justify-center border border-[#D4A53A]/40 text-[#D4A53A] hover:bg-[#D4A53A]/10"
+                      title={t("common.quantityDiscounts")}
+                    >
+                      ⓘ
+                    </button>
+                  )}
+                </div>
+                {tiered && showDiscounts && (
+                  <div id="quantity-discounts" role="table" aria-label={t("common.quantityDiscounts")} className="mt-4 border border-[#D4A53A]/20 bg-[#0A4143]/60 p-4 max-w-sm">
+                    <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-3">{t("common.quantityDiscounts")}</div>
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-white/60">
+                          <th className="text-left py-1">Qty</th>
+                          <th className="text-right py-1">Price</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {scheduleTiers(baseSchedule).map((tier, idx) => {
+                          const min = tier.min_quantity ?? tier.min ?? tier.from;
+                          const max = tier.max_quantity ?? tier.max ?? tier.to;
+                          const label = max == null || max === "" ? `${min}+` : `${min}–${max}`;
+                          return (
+                            <tr key={idx} className="border-t border-[#D4A53A]/10">
+                              <td className="py-1 text-white/80">{label}</td>
+                              <td className="py-1 text-right text-[#D4A53A]">{formatPrice(tier.unit_price ?? tier.price ?? tier.amount)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           <p className="text-white/75 leading-relaxed mt-5 max-w-lg">{localizedText(product.description, lang)}</p>
 

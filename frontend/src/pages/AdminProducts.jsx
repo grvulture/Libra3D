@@ -8,11 +8,23 @@ import { Switch } from "../components/ui/switch";
 import { fetchAdminProducts, createAdminProduct, updateAdminProduct, deleteAdminProduct, uploadProductImageDirect } from "../api/adminProducts";
 import { suggestCategoryTranslation } from "../api/categories";
 
+const emptyTierRow = () => ({ min: "", max: "", price: "" });
+
 const emptyForm = {
   nameEl: "",
   nameEn: "",
   category: "",
   price: "",
+  basePriceMode: "fixed",
+  baseTiers: Array.from({ length: 5 }, emptyTierRow),
+  reverseEnabled: false,
+  reversePriceMode: "fixed",
+  reversePriceFixed: "",
+  reverseTiers: Array.from({ length: 5 }, emptyTierRow),
+  designEnabled: false,
+  designPriceMode: "fixed",
+  designPriceFixed: "",
+  designTiers: Array.from({ length: 5 }, emptyTierRow),
   inStock: true,
   customizable: true,
   materials: "",
@@ -145,7 +157,6 @@ const AdminProducts = () => {
     event.preventDefault();
     setSaving(true);
     setError("");
-    const price = Number(form.price);
     if (!form.nameEl.trim() && !form.nameEn.trim()) {
       setError(t("products.errors.save"));
       setSaving(false);
@@ -156,16 +167,49 @@ const AdminProducts = () => {
       setSaving(false);
       return;
     }
-    if (!Number.isFinite(price) || price < 0) {
-      setError(t("products.errors.save"));
-      setSaving(false);
-      return;
+    if (form.basePriceMode === "fixed") {
+      const p = Number(form.price);
+      if (!Number.isFinite(p) || p < 0) {
+        setError(t("products.errors.save"));
+        setSaving(false);
+        return;
+      }
     }
+    const buildSchedule = (mode, fixed, tiers) => {
+      if (mode === "fixed") {
+        const v = fixed.trim();
+        if (v === "") return null;
+        return { mode: "fixed", fixed_price: Number(v) };
+      }
+      const rows = tiers
+        .map((row) => {
+          const min = row.min.trim();
+          const max = row.max.trim();
+          const price = row.price.trim();
+          if (min === "" && max === "" && price === "") return null;
+          return { min_quantity: Number(min), max_quantity: max === "" ? null : Number(max), unit_price: Number(price) };
+        })
+        .filter(Boolean);
+      return { mode: "tiered", tiers: rows };
+    };
+
+    const baseSchedule = form.basePriceMode === "tiered"
+      ? buildSchedule("tiered", "", form.baseTiers)
+      : (form.price.trim() === "" ? null : { mode: "fixed", fixed_price: Number(form.price) });
+
+    // backward compat: keep price number for base
+    const price = form.basePriceMode === "tiered"
+      ? null
+      : (form.price.trim() === "" ? 0 : Number(form.price));
+
     try {
       const payload = {
         name: { el: form.nameEl.trim(), en: form.nameEn.trim() },
         category: form.category,
-        price,
+        price: price,
+        base_price: baseSchedule,
+        reverse_side_price: form.reverseEnabled ? buildSchedule(form.reversePriceMode, form.reversePriceFixed, form.reverseTiers) : null,
+        design_price: form.designEnabled ? buildSchedule(form.designPriceMode, form.designPriceFixed, form.designTiers) : null,
         inStock: form.inStock,
         customizable: form.customizable,
         materials: splitList(form.materials),
@@ -199,11 +243,58 @@ const AdminProducts = () => {
     setEditingId(product.id);
     const productName = (product.name && typeof product.name === "object") ? product.name : { en: product.name || "" };
     const productDescription = (product.description && typeof product.description === "object") ? product.description : { en: product.description || "" };
+
+    const loadSchedule = (schedule, fallbackPrice) => {
+      // returns { mode, fixed, tiers, enabled }
+      const s = schedule;
+      // schedule may be under product fields; accept object
+      if (!s || typeof s !== "object") {
+        // maybe fixed price number
+        if (typeof s === "number") {
+          return { mode: "fixed", fixed: String(s), tiers: Array.from({ length: 5 }, emptyTierRow), enabled: true };
+        }
+        if (fallbackPrice != null && fallbackPrice !== "") {
+          return { mode: "fixed", fixed: String(fallbackPrice), tiers: Array.from({ length: 5 }, emptyTierRow), enabled: true };
+        }
+        return { mode: "fixed", fixed: "", tiers: Array.from({ length: 5 }, emptyTierRow), enabled: false };
+      }
+      const mode = (s.mode || s.type || s.kind) === "tiered" ? "tiered" : "fixed";
+      if (mode === "fixed") {
+        const fp = s.fixed_price ?? s.amount ?? s.price ?? s.unit_price ?? fallbackPrice;
+        return { mode: "fixed", fixed: fp == null ? "" : String(fp), tiers: Array.from({ length: 5 }, emptyTierRow), enabled: true };
+      }
+      const tiers = (s.tiers || s.quantity_prices || s.quantity_tiers || s.levels || []).map((t) => ({
+        min: String(t.min_quantity ?? t.min ?? t.from ?? ""),
+        max: (t.max_quantity ?? t.max ?? t.to) == null ? "" : String(t.max_quantity ?? t.max ?? t.to),
+        price: String(t.unit_price ?? t.price ?? t.amount ?? ""),
+      }));
+      while (tiers.length < 5) tiers.push(emptyTierRow());
+      return { mode: "tiered", fixed: "", tiers: tiers.slice(0, 5), enabled: true };
+    };
+
+    const baseLoaded = loadSchedule(product.base_price ?? product.basePrice ?? product.price_schedule ?? product.priceSchedule ?? (typeof product.price === "object" ? product.price : null), product.price);
+    const reverseLoaded = loadSchedule(product.reverse_side_price ?? product.reverseSidePrice ?? product.reverse_price ?? product.reversePrice ?? product.flip_side_price, null);
+    const designLoaded = loadSchedule(product.design_price ?? product.designPrice ?? product.maketa_price ?? product.maketaPrice, null);
+
+    // Determine enabled for optional schedules: enabled if schedule present/configured
+    const reverseEnabled = !!(product.reverse_side_price ?? product.reverseSidePrice ?? product.reverse_price ?? product.reversePrice ?? product.flip_side_price);
+    const designEnabled = !!(product.design_price ?? product.designPrice ?? product.maketa_price ?? product.maketaPrice);
+
     setForm({
       nameEl: productName.el || "",
       nameEn: productName.en || "",
       category: product.category || categories[0]?.id || "",
-      price: String(product.price ?? ""),
+      price: baseLoaded.mode === "fixed" ? baseLoaded.fixed : String(product.price ?? ""),
+      basePriceMode: baseLoaded.mode,
+      baseTiers: baseLoaded.tiers,
+      reverseEnabled: reverseEnabled,
+      reversePriceMode: reverseLoaded.mode,
+      reversePriceFixed: reverseLoaded.fixed,
+      reverseTiers: reverseLoaded.tiers,
+      designEnabled: designEnabled,
+      designPriceMode: designLoaded.mode,
+      designPriceFixed: designLoaded.fixed,
+      designTiers: designLoaded.tiers,
       inStock: Boolean(product.inStock),
       customizable: product.customizable !== false,
       materials: (product.materials || []).join(", "),
@@ -339,10 +430,32 @@ const AdminProducts = () => {
               })}
             </select>
           </label>
-          <label className="block">
-            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.price")}</div>
-            <input value={form.price} onChange={(e) => setField("price", e.target.value)} className="brand-input" />
-          </label>
+          <div className="block sm:col-span-2">
+            <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.price")} (base)</div>
+            <div className="flex gap-2 mb-2">
+              <button type="button" onClick={() => setField("basePriceMode", "fixed")} className={`px-3 py-1 border ${form.basePriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Fixed</button>
+              <button type="button" onClick={() => setField("basePriceMode", "tiered")} className={`px-3 py-1 border ${form.basePriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Quantity-based</button>
+            </div>
+            {form.basePriceMode === "fixed" ? (
+              <input value={form.price} onChange={(e) => setField("price", e.target.value)} className="brand-input" placeholder="0.00" />
+            ) : (
+              <div className="space-y-2">
+                {form.baseTiers.map((row, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-2">
+                    <input value={row.min} onChange={(e) => {
+                      const next = [...form.baseTiers]; next[idx] = { ...row, min: e.target.value }; setField("baseTiers", next);
+                    }} className="brand-input" placeholder="Min qty" />
+                    <input value={row.max} onChange={(e) => {
+                      const next = [...form.baseTiers]; next[idx] = { ...row, max: e.target.value }; setField("baseTiers", next);
+                    }} className="brand-input" placeholder="Max qty (blank=+)" />
+                    <input value={row.price} onChange={(e) => {
+                      const next = [...form.baseTiers]; next[idx] = { ...row, price: e.target.value }; setField("baseTiers", next);
+                    }} className="brand-input" placeholder="Unit price" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           <label className="block">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.materials")}</div>
             <input value={form.materials} onChange={(e) => setField("materials", e.target.value)} className="brand-input" />
@@ -378,7 +491,63 @@ const AdminProducts = () => {
           </button>
         </div>
 
-        <label className="block">
+        <div className="border border-[#D4A53A]/20 p-4 space-y-3">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={form.reverseEnabled} onChange={(e) => setField("reverseEnabled", e.target.checked)} />
+          <span>Reverse-side printing price (optional)</span>
+        </label>
+        {form.reverseEnabled && (
+          <>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setField("reversePriceMode", "fixed")} className={`px-3 py-1 border ${form.reversePriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Fixed</button>
+              <button type="button" onClick={() => setField("reversePriceMode", "tiered")} className={`px-3 py-1 border ${form.reversePriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Quantity-based</button>
+            </div>
+            {form.reversePriceMode === "fixed" ? (
+              <input value={form.reversePriceFixed} onChange={(e) => setField("reversePriceFixed", e.target.value)} className="brand-input" placeholder="0.00" />
+            ) : (
+              <div className="space-y-2">
+                {form.reverseTiers.map((row, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-2">
+                    <input value={row.min} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, min: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder="Min qty" />
+                    <input value={row.max} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, max: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder="Max qty" />
+                    <input value={row.price} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, price: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder="Unit price" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="border border-[#D4A53A]/20 p-4 space-y-3">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={form.designEnabled} onChange={(e) => setField("designEnabled", e.target.checked)} />
+          <span>Design (μακέτα) price (optional)</span>
+        </label>
+        {form.designEnabled && (
+          <>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setField("designPriceMode", "fixed")} className={`px-3 py-1 border ${form.designPriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Fixed</button>
+              <button type="button" onClick={() => setField("designPriceMode", "tiered")} className={`px-3 py-1 border ${form.designPriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Quantity-based</button>
+            </div>
+            {form.designPriceMode === "fixed" ? (
+              <input value={form.designPriceFixed} onChange={(e) => setField("designPriceFixed", e.target.value)} className="brand-input" placeholder="0.00" />
+            ) : (
+              <div className="space-y-2">
+                {form.designTiers.map((row, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-2">
+                    <input value={row.min} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, min: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder="Min qty" />
+                    <input value={row.max} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, max: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder="Max qty" />
+                    <input value={row.price} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, price: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder="Unit price" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <label className="block">
           <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.images")}</div>
           <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageUpload} className="brand-input" disabled={uploadingImages} />
           {uploadingImages && <div className="text-white/70 text-sm mt-2">{t("categories.uploading")}</div>}

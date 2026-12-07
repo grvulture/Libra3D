@@ -5,6 +5,7 @@ import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { useCategories } from "../hooks/useCategories";
 import { localizedText } from "../utils/productLocale";
+import { productBaseSchedule, isTieredSchedule, minSchedulePrice } from "../utils/pricing";
 import { COLORS } from "../data/products";
 
 const hexFor = (name) => COLORS.find((c) => c.name.toLowerCase() === String(name || "").toLowerCase())?.hex || "#9CA3AF";
@@ -88,7 +89,10 @@ export const ProductCard = ({ product }) => {
 
         <div className="flex items-end justify-between mt-5">
           <div className="text-[#D4A53A] font-heading font-bold text-xl">
-            {formatPrice(product.price)}
+            {isTieredSchedule(productBaseSchedule(product)) && (
+              <span className="text-[10px] uppercase tracking-[0.18em] text-white/60 mr-2">{t("common.from")}</span>
+            )}
+            {formatPrice(isTieredSchedule(productBaseSchedule(product)) ? minSchedulePrice(productBaseSchedule(product), product.price) : product.price)}
           </div>
           <button
             data-testid={`add-to-cart-${product.id}`}

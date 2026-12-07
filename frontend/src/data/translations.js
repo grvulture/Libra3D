@@ -42,6 +42,8 @@ export const TRANSLATIONS = {
     "common.send": "Send",
     "common.submit": "Submit",
     "common.required": "required",
+    "common.from": "From",
+    "common.quantityDiscounts": "Quantity discounts",
 
     // Hero
     "hero.eyebrow": "A 3D-Printed Marketplace · Est. 2026 · Athens",
@@ -528,6 +530,8 @@ export const TRANSLATIONS = {
     "common.send": "Αποστολή",
     "common.submit": "Υποβολή",
     "common.required": "υποχρεωτικό",
+    "common.from": "Από",
+    "common.quantityDiscounts": "Εκπτώσεις ποσότητας",
 
     // Hero
     "hero.eyebrow": "3D Marketplace · Από το 2026 · Αθήνα",

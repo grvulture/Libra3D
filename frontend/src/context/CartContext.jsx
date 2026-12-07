@@ -1,3 +1,4 @@
+import { resolveUnitPrice, productBaseSchedule } from "../utils/pricing";
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
 
 const CartContext = createContext(null);
@@ -38,6 +39,7 @@ export const CartProvider = ({ children }) => {
           id: product.id,
           name: product.name,
           price: product.price,
+          priceSchedule: productBaseSchedule(product),
           image: product.images[0],
           material: product.material,
           color: color || product.colors[0],
@@ -63,11 +65,12 @@ export const CartProvider = ({ children }) => {
   const clearCart = useCallback(() => setItems([]), []);
 
   const subtotal = useMemo(
-    () => items.reduce((sum, p) => sum + p.price * p.qty, 0),
+    () => items.reduce((sum, p) => sum + resolveUnitPrice(p.priceSchedule, p.qty, p.price) * p.qty, 0),
     [items]
   );
   const totalCount = useMemo(() => items.reduce((s, p) => s + p.qty, 0), [items]);
 
+  const lineTotalFor = (item) => resolveUnitPrice(item.priceSchedule, item.qty, item.price) * item.qty;
   const value = {
     items,
     drawerOpen,
@@ -77,6 +80,7 @@ export const CartProvider = ({ children }) => {
     removeItem,
     clearCart,
     subtotal,
+    lineTotalFor,
     totalCount,
   };
 
