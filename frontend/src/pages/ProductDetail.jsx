@@ -1,16 +1,17 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Star, Minus, Plus, ShoppingBag, ShieldCheck, Truck, Repeat, ChevronRight, X } from "lucide-react";
-import { COLORS, REVIEWS, CATEGORIES } from "../data/products";
+import { REVIEWS, CATEGORIES } from "../data/products";
 import { useProducts } from "../hooks/useProducts";
 import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { localizedText } from "../utils/productLocale";
+import { parseProductColors, getNamedProductColors, hasManyColors, colorHex, colorLabel } from "../utils/productColors";
 import { productBaseSchedule, isTieredSchedule, minSchedulePrice, resolveUnitPrice, scheduleTiers } from "../utils/pricing";
 import { ProductCard } from "../components/ProductCard";
 import { Switch } from "../components/ui/switch";
 
-const hexFor = (name) => COLORS.find((c) => c.name.toLowerCase() === String(name || "").toLowerCase())?.hex || "#9CA3AF";
+const hexFor = (name) => colorHex(name);
 
 const CUSTOMIZATION_MAX_FILES = 5;
 const CUSTOMIZATION_MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -38,7 +39,10 @@ const ProductDetail = () => {
     () => CATEGORIES.find((c) => c.id === product?.category),
     [product]
   );
-  const firstColor = product?.colors?.[0] ?? null;
+  const parsedColors = useMemo(() => parseProductColors(product?.colors), [product?.colors]);
+  const colorValues = useMemo(() => getNamedProductColors(product?.colors), [product?.colors]);
+  const manyColors = useMemo(() => hasManyColors(product?.colors), [product?.colors]);
+  const firstColor = colorValues[0] ?? null;
   const related = useMemo(
     () => (products || []).filter((p) => p.category === product?.category && p.id !== product?.id).slice(0, 4),
     [products, product]
@@ -228,25 +232,41 @@ const ProductDetail = () => {
           </div>
 
           {/* Color */}
-          <div className="mt-7">
-            <div className="text-[11px] uppercase tracking-[0.28em] text-[#D4A53A] mb-3">
-              {t("common.color")} · <span className="text-white/70">{color}</span>
+          {(colorValues.length > 0 || manyColors) && (
+            <div className="mt-7">
+              <div className="text-[11px] uppercase tracking-[0.28em] text-[#D4A53A] mb-3">
+                {t("common.color")} · <span className="text-white/70">{color ? colorLabel(color, lang) : ""}</span>
+              </div>
+              {colorValues.length > 0 && (
+                <div className="flex flex-wrap gap-2.5">
+                  {colorValues.map((c) => {
+                    const isWhite = colorHex(c).toLowerCase() === "#ffffff";
+                    return (
+                      <button
+                        key={c}
+                        onClick={() => setColor(c)}
+                        data-testid={`product-color-${c}`}
+                        title={c}
+                        aria-label={colorLabel(c, lang)}
+                        className={`h-9 w-9 rounded-full border-2 transition ${
+                          color === c ? "border-[#D4A53A] ring-2 ring-[#D4A53A]/50" : isWhite ? "border-gray-300" : "border-white/30"
+                        }`}
+                        style={{ background: colorHex(c) }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              {manyColors && (
+                <p
+                  data-testid="product-colors-many"
+                  className="mt-3 text-sm text-white/70"
+                >
+                  {t("pd.colorsMany")}
+                </p>
+              )}
             </div>
-            <div className="flex flex-wrap gap-2.5">
-              {product.colors.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setColor(c)}
-                  data-testid={`product-color-${c}`}
-                  title={c}
-                  className={`h-9 w-9 rounded-full border-2 transition ${
-                    color === c ? "border-[#D4A53A] ring-2 ring-[#D4A53A]/50" : "border-white/30"
-                  }`}
-                  style={{ background: hexFor(c) }}
-                />
-              ))}
-            </div>
-          </div>
+          )}
 
           {/* Customization */}
           {product.customizable !== false && (
@@ -443,14 +463,14 @@ const ProductDetail = () => {
           <div className="max-w-3xl">
             <table className="w-full text-sm">
               <tbody>
-                {[
-                  ["Material options", product.materials.join(", ")],
-                  ["Available colors", product.colors.join(", ")],
-                  [t("common.dimensions"), product.dimensions],
-                  ["Print technology", product.material === "Resin" ? "MSLA Resin" : "FDM"],
-                  ["Layer height", product.material === "Resin" ? "25–50 µ" : "100–200 µ"],
-                  ["Finish", "Sanded · UV satin coat"],
-                ].map(([k, v]) => (
+            {[
+              [t("pd.materialOptions"), product.materials.join(", ")],
+              [t("pd.availableColors"), colorValues.join(", ")],
+              [t("common.dimensions"), product.dimensions],
+              [t("pd.printTechnology"), product.material === "Resin" ? "MSLA Resin" : "FDM"],
+              [t("pd.layerHeight"), "100 μm"],
+              [t("pd.finish"), "Sanded · UV satin coat"],
+            ].map(([k, v]) => (
                   <tr key={k} className="border-b border-[#D4A53A]/10">
                     <td className="py-3 text-[#D4A53A] uppercase tracking-[0.18em] text-xs w-1/3">{k}</td>
                     <td className="py-3 text-white/85">{v}</td>

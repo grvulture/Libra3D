@@ -6,9 +6,8 @@ import { useLocale } from "../context/LocaleContext";
 import { useCategories } from "../hooks/useCategories";
 import { localizedText } from "../utils/productLocale";
 import { productBaseSchedule, isTieredSchedule, minSchedulePrice } from "../utils/pricing";
-import { COLORS } from "../data/products";
+import { parseProductColors, colorHex } from "../utils/productColors";
 
-const hexFor = (name) => COLORS.find((c) => c.name.toLowerCase() === String(name || "").toLowerCase())?.hex || "#9CA3AF";
 
 export const ProductCard = ({ product }) => {
   const { addItem } = useCart();
@@ -73,19 +72,24 @@ export const ProductCard = ({ product }) => {
           {/* <span>{product.reviews} {t("common.reviews")}</span> */}
         </div>
 
-        <div className="flex items-center gap-1.5 mt-4">
-          {product.colors.slice(0, 5).map((c) => (
-            <span
-              key={c}
-              title={c}
-              className="h-3.5 w-3.5 rounded-full border border-white/30"
-              style={{ background: hexFor(c) }}
-            />
-          ))}
-          {product.colors.length > 5 && (
-            <span className="text-[10px] text-white/50 ml-1">+{product.colors.length - 5}</span>
-          )}
-        </div>
+        {(() => {
+          const colors = parseProductColors(product.colors);
+          return (
+            <div className="flex items-center gap-1.5 mt-4">
+              {colors.slice(0, 5).map((c) => (
+                <span
+                  key={c}
+                  title={c}
+                  className="h-3.5 w-3.5 rounded-full border border-white/30"
+                  style={{ background: colorHex(c) }}
+                />
+              ))}
+              {colors.length > 5 && (
+                <span className="text-[10px] text-white/50 ml-1">+{colors.length - 5}</span>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="flex items-end justify-between mt-5">
           <div className="text-[#D4A53A] font-heading font-bold text-xl">

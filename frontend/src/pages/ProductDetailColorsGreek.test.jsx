@@ -1,0 +1,63 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { act } from "react-dom/test-utils";
+
+jest.mock("../context/CartContext", () => ({ useCart: () => ({ addItem: jest.fn(), setDrawerOpen: jest.fn() }) }));
+jest.mock("../context/LocaleContext", () => ({ useLocale: () => ({ t: (key) => key, formatPrice: (value) => value, lang: "el" }) }));
+jest.mock("../hooks/useCategories", () => ({ useCategories: () => ({ data: [], isLoading: false, isError: false }) }));
+jest.mock("../hooks/useProducts", () => ({
+  useProducts: () => ({
+    data: [
+      { id: "red", name: "Red Product", category: "home-decor", price: 10, inStock: true, material: "PLA", materials: ["PLA"], colors: ["Κόκκινο"], dimensions: "10mm", description: "Desc", images: ["x"], reviews: 5, rating: 4 },
+      { id: "white", name: "White Product", category: "home-decor", price: 10, inStock: true, material: "PLA", materials: ["PLA"], colors: ["Μαύρο", "Λευκό"], dimensions: "10mm", description: "Desc", images: ["x"], reviews: 5, rating: 4 },
+      { id: "many", name: "Many Product", category: "home-decor", price: 10, inStock: true, material: "PLA", materials: ["PLA"], colors: ["24+"], dimensions: "10mm", description: "Desc", images: ["x"], reviews: 5, rating: 4 },
+    ],
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: jest.fn(),
+  }),
+}));
+
+import ProductDetail from "./ProductDetail";
+
+const renderProduct = (id) => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  act(() => {
+    root.render(
+      <MemoryRouter initialEntries={[`/product/${id}`]}>
+        <Routes><Route path="/product/:id" element={<ProductDetail />} /></Routes>
+      </MemoryRouter>
+    );
+  });
+  return container;
+};
+
+describe("ProductDetail colors (el)", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  it("renders standardized Greek color as its actual color", () => {
+    const container = renderProduct("red");
+    const swatch = container.querySelector('[data-testid="product-color-Κόκκινο"]');
+    expect(swatch).not.toBeNull();
+    expect(swatch.getAttribute("style")).toContain("rgb(255, 0, 0)");
+  });
+
+  it("keeps white distinguishable with a border", () => {
+    const container = renderProduct("white");
+    const swatch = container.querySelector('[data-testid="product-color-Λευκό"]');
+    expect(swatch).not.toBeNull();
+    expect(swatch.className).toContain("border-gray-300");
+  });
+
+  it("treats 24+ as a special marker and shows a message", () => {
+    const container = renderProduct("many");
+    expect(container.querySelector('[data-testid="product-color-24+"]')).toBeNull();
+    const message = container.querySelector('[data-testid="product-colors-many"]');
+    expect(message).not.toBeNull();
+    expect(message.textContent).toBe("pd.colorsMany");
+  });
+});
