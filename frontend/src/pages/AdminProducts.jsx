@@ -494,7 +494,7 @@ const AdminProducts = () => {
         <div className="border border-[#D4A53A]/20 p-4 space-y-3">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.reverseEnabled} onChange={(e) => setField("reverseEnabled", e.target.checked)} />
-          <span>Reverse-side printing price (optional)</span>
+          <span>{t("products.reverseSidePrice")}</span>
         </label>
         {form.reverseEnabled && (
           <>
@@ -522,7 +522,7 @@ const AdminProducts = () => {
       <div className="border border-[#D4A53A]/20 p-4 space-y-3">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.designEnabled} onChange={(e) => setField("designEnabled", e.target.checked)} />
-          <span>Design (μακέτα) price (optional)</span>
+          <span>{t("products.designPrice")}</span>
         </label>
         {form.designEnabled && (
           <>
@@ -577,7 +577,7 @@ const AdminProducts = () => {
           </label>
           <label className="flex items-center gap-2">
             <Switch checked={form.customizable} onCheckedChange={(value) => setField("customizable", value)} />
-            <span>Προσωποποίηση/Customizable</span>
+            <span>{t("products.customizable")}</span>
           </label>
         </div>
         <div className="flex gap-3">
