@@ -433,8 +433,8 @@ const AdminProducts = () => {
           <div className="block sm:col-span-2">
             <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">{t("products.price")} (base)</div>
             <div className="flex gap-2 mb-2">
-              <button type="button" onClick={() => setField("basePriceMode", "fixed")} className={`px-3 py-1 border ${form.basePriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Fixed</button>
-              <button type="button" onClick={() => setField("basePriceMode", "tiered")} className={`px-3 py-1 border ${form.basePriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Quantity-based</button>
+              <button type="button" onClick={() => setField("basePriceMode", "fixed")} className={`px-3 py-1 border ${form.basePriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>{t("products.priceMode.fixed")}</button>
+              <button type="button" onClick={() => setField("basePriceMode", "tiered")} className={`px-3 py-1 border ${form.basePriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>{t("products.priceMode.quantity")}</button>
             </div>
             {form.basePriceMode === "fixed" ? (
               <input value={form.price} onChange={(e) => setField("price", e.target.value)} className="brand-input" placeholder="0.00" />
@@ -444,13 +444,13 @@ const AdminProducts = () => {
                   <div key={idx} className="grid grid-cols-3 gap-2">
                     <input value={row.min} onChange={(e) => {
                       const next = [...form.baseTiers]; next[idx] = { ...row, min: e.target.value }; setField("baseTiers", next);
-                    }} className="brand-input" placeholder="Min qty" />
+                    }} className="brand-input" placeholder={t("products.tier.minQty")} />
                     <input value={row.max} onChange={(e) => {
                       const next = [...form.baseTiers]; next[idx] = { ...row, max: e.target.value }; setField("baseTiers", next);
-                    }} className="brand-input" placeholder="Max qty (blank=+)" />
+                    }} className="brand-input" placeholder={t("products.tier.maxQty")} />
                     <input value={row.price} onChange={(e) => {
                       const next = [...form.baseTiers]; next[idx] = { ...row, price: e.target.value }; setField("baseTiers", next);
-                    }} className="brand-input" placeholder="Unit price" />
+                    }} className="brand-input" placeholder={t("products.tier.unitPrice")} />
                   </div>
                 ))}
               </div>
@@ -499,8 +499,8 @@ const AdminProducts = () => {
         {form.reverseEnabled && (
           <>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setField("reversePriceMode", "fixed")} className={`px-3 py-1 border ${form.reversePriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Fixed</button>
-              <button type="button" onClick={() => setField("reversePriceMode", "tiered")} className={`px-3 py-1 border ${form.reversePriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Quantity-based</button>
+              <button type="button" onClick={() => setField("reversePriceMode", "fixed")} className={`px-3 py-1 border ${form.reversePriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>{t("products.priceMode.fixed")}</button>
+              <button type="button" onClick={() => setField("reversePriceMode", "tiered")} className={`px-3 py-1 border ${form.reversePriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>{t("products.priceMode.quantity")}</button>
             </div>
             {form.reversePriceMode === "fixed" ? (
               <input value={form.reversePriceFixed} onChange={(e) => setField("reversePriceFixed", e.target.value)} className="brand-input" placeholder="0.00" />
@@ -508,9 +508,9 @@ const AdminProducts = () => {
               <div className="space-y-2">
                 {form.reverseTiers.map((row, idx) => (
                   <div key={idx} className="grid grid-cols-3 gap-2">
-                    <input value={row.min} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, min: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder="Min qty" />
-                    <input value={row.max} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, max: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder="Max qty" />
-                    <input value={row.price} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, price: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder="Unit price" />
+                    <input value={row.min} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, min: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder={t("products.tier.minQty")} />
+                    <input value={row.max} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, max: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder={t("products.tier.maxQty")} />
+                    <input value={row.price} onChange={(e) => { const next = [...form.reverseTiers]; next[idx] = { ...row, price: e.target.value }; setField("reverseTiers", next); }} className="brand-input" placeholder={t("products.tier.unitPrice")} />
                   </div>
                 ))}
               </div>
@@ -527,8 +527,8 @@ const AdminProducts = () => {
         {form.designEnabled && (
           <>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setField("designPriceMode", "fixed")} className={`px-3 py-1 border ${form.designPriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Fixed</button>
-              <button type="button" onClick={() => setField("designPriceMode", "tiered")} className={`px-3 py-1 border ${form.designPriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>Quantity-based</button>
+              <button type="button" onClick={() => setField("designPriceMode", "fixed")} className={`px-3 py-1 border ${form.designPriceMode === "fixed" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>{t("products.priceMode.fixed")}</button>
+              <button type="button" onClick={() => setField("designPriceMode", "tiered")} className={`px-3 py-1 border ${form.designPriceMode === "tiered" ? "border-[#D4A53A] text-[#D4A53A]" : "border-[#D4A53A]/25 text-white/70"}`}>{t("products.priceMode.quantity")}</button>
             </div>
             {form.designPriceMode === "fixed" ? (
               <input value={form.designPriceFixed} onChange={(e) => setField("designPriceFixed", e.target.value)} className="brand-input" placeholder="0.00" />
@@ -536,9 +536,9 @@ const AdminProducts = () => {
               <div className="space-y-2">
                 {form.designTiers.map((row, idx) => (
                   <div key={idx} className="grid grid-cols-3 gap-2">
-                    <input value={row.min} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, min: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder="Min qty" />
-                    <input value={row.max} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, max: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder="Max qty" />
-                    <input value={row.price} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, price: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder="Unit price" />
+                    <input value={row.min} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, min: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder={t("products.tier.minQty")} />
+                    <input value={row.max} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, max: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder={t("products.tier.maxQty")} />
+                    <input value={row.price} onChange={(e) => { const next = [...form.designTiers]; next[idx] = { ...row, price: e.target.value }; setField("designTiers", next); }} className="brand-input" placeholder={t("products.tier.unitPrice")} />
                   </div>
                 ))}
               </div>
