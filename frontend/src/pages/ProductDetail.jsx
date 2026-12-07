@@ -1,15 +1,21 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Star, Minus, Plus, ShoppingBag, ShieldCheck, Truck, Repeat, ChevronRight } from "lucide-react";
+import { Star, Minus, Plus, ShoppingBag, ShieldCheck, Truck, Repeat, ChevronRight, X } from "lucide-react";
 import { COLORS, REVIEWS, CATEGORIES } from "../data/products";
 import { useProducts } from "../hooks/useProducts";
 import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { localizedText } from "../utils/productLocale";
 import { ProductCard } from "../components/ProductCard";
+import { Switch } from "../components/ui/switch";
 
 const hexFor = (name) => COLORS.find((c) => c.name.toLowerCase() === String(name || "").toLowerCase())?.hex || "#9CA3AF";
 
+const CUSTOMIZATION_MAX_FILES = 5;
+const CUSTOMIZATION_MAX_FILE_BYTES = 10 * 1024 * 1024;
+const CUSTOMIZATION_ALLOWED_EXTENSIONS = new Set([
+  "jpg", "jpeg", "png", "webp", "gif", "pdf", "stl", "obj", "step", "stp", "3mf", "f3d",
+]);
 const ProductDetail = () => {
   const { id } = useParams();
   const { data: products, isLoading, isError, error, refetch } = useProducts();
@@ -21,7 +27,11 @@ const ProductDetail = () => {
   const [qty, setQty] = useState(1);
   const [color, setColor] = useState(null);
   const [tab, setTab] = useState("description");
-
+  const [customizeEnabled, setCustomizeEnabled] = useState(false);
+  const [customText, setCustomText] = useState("");
+  const [customNotes, setCustomNotes] = useState("");
+  const [customFiles, setCustomFiles] = useState([]);
+  const [customFileError, setCustomFileError] = useState("");
   const category = useMemo(
     () => CATEGORIES.find((c) => c.id === product?.category),
     [product]
@@ -182,6 +192,135 @@ const ProductDetail = () => {
             </div>
           </div>
 
+          {/* Customization */}
+          {product.customizable !== false && (
+            <div data-testid="product-customization" className="mt-7 border border-[#D4A53A]/20 p-4 bg-[#0A4143]/40">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-[11px] uppercase tracking-[0.28em] text-[#D4A53A] mb-1">{t("pd.customize")}</div>
+                  <p className="text-xs text-white/60">{t("pd.customizationToggleHelp")}</p>
+                </div>
+                <Switch
+                  data-testid="product-customize-switch"
+                  checked={customizeEnabled}
+                  onCheckedChange={setCustomizeEnabled}
+                  aria-label={t("pd.customize")}
+                />
+              </div>
+
+              {customizeEnabled && (
+                <form data-testid="product-customization-form" className="mt-4 space-y-4" onSubmit={(e) => e.preventDefault()}>
+                  <div>
+                    <label htmlFor="product-customization-text" className="block text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">
+                      {t("pd.customizationText")}
+                    </label>
+                    <textarea
+                      id="product-customization-text"
+                      data-testid="product-customization-text"
+                      value={customText}
+                      onChange={(e) => setCustomText(e.target.value)}
+                      rows={3}
+                      className="brand-input resize-none"
+                      placeholder={t("pd.customizationTextPlaceholder")}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="product-customization-files" className="block text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">
+                      {t("pd.customizationFiles")}
+                    </label>
+                    <input
+                      id="product-customization-files"
+                      data-testid="product-customization-files"
+                      type="file"
+                      multiple
+                      accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.stl,.obj,.step,.stp,.3mf,.f3d"
+                      onChange={(e) => {
+                        const selected = Array.from(e.target.files || []);
+                        e.target.value = "";
+                        if (selected.length === 0) return;
+                        setCustomFileError("");
+                        setCustomFiles((prev) => {
+                          const errors = [];
+                          const valid = [];
+                          for (const file of selected) {
+                            const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+                            if (!CUSTOMIZATION_ALLOWED_EXTENSIONS.has(ext)) {
+                              errors.push(t("pd.customizationFileErrorType"));
+                              continue;
+                            }
+                            if (file.size > CUSTOMIZATION_MAX_FILE_BYTES) {
+                              errors.push(t("pd.customizationFileErrorSize"));
+                              continue;
+                            }
+                            valid.push(file);
+                          }
+                          if (prev.length + valid.length > CUSTOMIZATION_MAX_FILES) {
+                            setCustomFileError(t("pd.customizationFileErrorCount"));
+                            return prev;
+                          }
+                          if (errors.length > 0) {
+                            setCustomFileError(errors.join(" "));
+                            return prev;
+                          }
+                          return [...prev, ...valid];
+                        });
+                      }}
+                      className="brand-input"
+                    />
+                    <p className="text-xs text-white/55 mt-1">{t("pd.customizationFilesHelp")}</p>
+                    {customFileError && (
+                      <p role="alert" data-testid="product-customization-error" className="text-red-300 text-sm mt-2">
+                        {customFileError}
+                      </p>
+                    )}
+                    {customFiles.length > 0 && (
+                      <ul data-testid="product-customization-selected-files" className="mt-3 space-y-2">
+                        {customFiles.map((file, index) => (
+                          <li
+                            key={`${file.name}-${index}`}
+                            data-testid={`product-customization-file-${index}`}
+                            className="flex items-center justify-between gap-3 border border-[#D4A53A]/15 px-3 py-2"
+                          >
+                            <span className="text-sm text-white/85 truncate">{file.name}</span>
+                            <button
+                              type="button"
+                              data-testid={`product-customization-remove-file-${index}`}
+                              onClick={() => setCustomFiles((prev) => prev.filter((_, i) => i !== index))}
+                              aria-label={`${t("pd.customizationRemoveFile")} ${file.name}`}
+                              className="text-red-300 text-xs uppercase tracking-[0.18em] hover:text-red-200"
+                            >
+                              {t("pd.customizationRemoveFile")} <X size={12} className="inline" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="product-customization-notes" className="block text-[11px] uppercase tracking-[0.22em] text-[#D4A53A] mb-2">
+                      {t("pd.customizationNotes")}
+                    </label>
+                    <textarea
+                      id="product-customization-notes"
+                      data-testid="product-customization-notes"
+                      value={customNotes}
+                      onChange={(e) => setCustomNotes(e.target.value)}
+                      rows={3}
+                      className="brand-input resize-none"
+                      placeholder={t("pd.customizationNotesPlaceholder")}
+                    />
+                  </div>
+
+                  <div role="status" data-testid="product-customization-notice" className="border border-[#D4A53A]/20 bg-[#0A4143]/60 p-3 text-xs text-white/75">
+                    {t("pd.customizationPreviewNotice")}
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+
           {/* Quantity + buttons */}
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <div className="flex items-center border border-[#D4A53A]/40">
@@ -302,9 +441,13 @@ const ProductDetail = () => {
         */}
       </section>
 
+      <style>{`
+        .brand-input { width: 100%; background: #0A4143; border: 1px solid rgba(212,165,58,0.25); color: #fff; padding: 12px 14px; font-size: 14px; }
+        .brand-input:focus { outline: none; border-color: #D4A53A; box-shadow: 0 0 0 1px rgba(212,165,58,0.4); }
+      `}</style>
+
       {/* Related */}
-      {related.length > 0 && (
-        <section className="max-w-7xl mx-auto px-6 lg:px-10 py-12">
+      {related.length > 0 && (        <section className="max-w-7xl mx-auto px-6 lg:px-10 py-12">
           <div className="flex items-end justify-between mb-10">
             <h2 className="font-heading font-black text-2xl lg:text-4xl text-white">{t("pd.youMayLike")}</h2>
             <Link to="/shop" className="text-sm uppercase tracking-[0.22em] text-[#D4A53A] hover:text-white">
