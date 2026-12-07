@@ -465,7 +465,7 @@ const ProductDetail = () => {
               <tbody>
             {[
               [t("pd.materialOptions"), product.materials.join(", ")],
-              [t("pd.availableColors"), colorValues.join(", ")],
+              [t("pd.availableColors"), colorValues.map((c) => colorLabel(c, lang)).join(", ")],
               [t("common.dimensions"), product.dimensions],
               [t("pd.printTechnology"), product.material === "Resin" ? "MSLA Resin" : "FDM"],
               [t("pd.layerHeight"), "100 μm"],
