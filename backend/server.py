@@ -121,7 +121,7 @@ class Product(BaseModel):
     id: str
     name: Union[str, Dict[str, str]]
     category: str
-    price: float
+    price: Optional[float] = None
     rating: float = 0
     reviews: int = 0
     bestSeller: bool = False

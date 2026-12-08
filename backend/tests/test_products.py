@@ -89,3 +89,17 @@ def test_get_product_database_error(monkeypatch):
         assert exc.status_code == 503
     else:
         raise AssertionError("expected HTTPException")
+
+
+def test_get_products_handles_quote_required_null_price(monkeypatch):
+    docs = [
+        {"id": "fixed", "name": "Fixed", "category": "home-decor", "price": 10, "material": "PLA"},
+        {"id": "quote", "name": "Quote", "category": "home-decor", "price": None, "price_on_request": True, "material": "PLA"},
+    ]
+    monkeypatch.setattr(server, "db", FakeDB(FakeCollection(docs)))
+    result = asyncio.run(server.get_products())
+    assert len(result) == 2
+    by_id = {item["id"]: item for item in result}
+    assert by_id["fixed"]["price"] == 10
+    assert by_id["quote"]["price"] is None
+    assert by_id["quote"]["price_on_request"] is True
