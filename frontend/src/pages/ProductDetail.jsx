@@ -560,7 +560,7 @@ const ProductDetail = () => {
                 else if (next > 1000) setQty(1000);
               }}
               data-testid="product-qty"
-              className="w-12 text-center text-white bg-transparent border-0 focus:outline-none"
+              className="w-12 text-center text-white bg-transparent border-0 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
               <button onClick={() => setQty(qty + 1)} data-testid="product-qty-inc" className="h-12 w-12 flex items-center justify-center text-white hover:text-[#D4A53A]">
                 <Plus size={14} />
