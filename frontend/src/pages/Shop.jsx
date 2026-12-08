@@ -28,6 +28,33 @@ const Shop = () => {
   const [availability, setAvailability] = useState("all");
   const [minRating, setMinRating] = useState(0);
   const [sort, setSort] = useState("newest");
+
+  const availableMaterials = useMemo(() => {
+    const available = new Set();
+    for (const p of products) {
+      if (p?.material) available.add(String(p.material).trim());
+      for (const m of p?.materials || []) {
+        if (m) available.add(String(m).trim());
+      }
+    }
+    return MATERIALS.filter((m) => available.has(m));
+  }, [products]);
+
+  const availableColors = useMemo(() => {
+    const available = new Set();
+    for (const p of products) {
+      const colorSource = Array.isArray(p?.colors) ? p.colors : p?.colors ? [p.colors] : [];
+      for (const c of colorSource) {
+        String(c)
+          .split(",")
+          .forEach((part) => {
+            const trimmed = part.trim();
+            if (trimmed) available.add(trimmed);
+          });
+      }
+    }
+    return COLORS.filter((c) => available.has(c.name));
+  }, [products]);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
@@ -139,6 +166,8 @@ const Shop = () => {
             setAvailability={setAvailability}
             minRating={minRating}
             setMinRating={setMinRating}
+            availableMaterials={availableMaterials}
+            availableColors={availableColors}
             clearAll={clearAll}
           />
 
@@ -213,6 +242,7 @@ const FilterSection = ({ title, children }) => (
 const SidebarBody = ({
   t, lang, categories = [], symbol, category, setCategory, materials, toggleMaterial, colors, toggleColor,
   price, setPrice, availability, setAvailability, minRating, setMinRating, clearAll,
+  availableMaterials = [], availableColors = [],
 }) => {
   return (
     <div className="space-y-2">
@@ -245,9 +275,9 @@ const SidebarBody = ({
         </div>
       </FilterSection>
 
-      <FilterSection title={t("shop.filter.material")}>
-        <div className="space-y-3">
-          {MATERIALS.map((m) => (
+       <FilterSection title={t("shop.filter.material")}>
+         <div className="space-y-3">
+           {availableMaterials.map((m) => (
             <label key={m} className="flex items-center gap-3 cursor-pointer group">
               <input
                 type="checkbox"
@@ -290,9 +320,9 @@ const SidebarBody = ({
         />
       </FilterSection>
 
-      <FilterSection title={t("shop.filter.color")}>
-        <div className="flex flex-wrap gap-2.5">
-          {COLORS.map((c) => (
+       <FilterSection title={t("shop.filter.color")}>
+         <div className="flex flex-wrap gap-2.5">
+           {availableColors.map((c) => (
             <button
               key={c.name}
               onClick={() => toggleColor(c.name)}
@@ -326,7 +356,7 @@ const SidebarBody = ({
         ))}
       </FilterSection>
 
-      <FilterSection title={t("shop.filter.rating")}>
+      {/* <FilterSection title={t("shop.filter.rating")}>
         <div className="flex gap-2">
           {[0, 3, 4, 4.5].map((r) => (
             <button
@@ -343,7 +373,7 @@ const SidebarBody = ({
             </button>
           ))}
         </div>
-      </FilterSection>
+      </FilterSection> */}
 
       <button onClick={clearAll} data-testid="filter-clear-all" className="text-xs uppercase tracking-[0.22em] text-[#D4A53A] hover:text-white">
         {t("shop.filter.clear")}
