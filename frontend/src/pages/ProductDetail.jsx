@@ -271,7 +271,7 @@ const ProductDetail = () => {
                         key={c}
                         onClick={() => setColor(c)}
                         data-testid={`product-color-${c}`}
-                        title={c}
+                        title={colorLabel(c, lang)}
                         aria-label={colorLabel(c, lang)}
                         className={`h-9 w-9 rounded-full border-2 transition ${
                           color === c ? "border-[#D4A53A] ring-2 ring-[#D4A53A]/50" : isWhite ? "border-gray-300" : "border-white/30"

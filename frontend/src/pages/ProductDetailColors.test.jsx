@@ -48,6 +48,8 @@ describe("ProductDetail colors (en)", () => {
     const swatch = container.querySelector('[data-testid="product-color-Red"]');
     expect(swatch).not.toBeNull();
     expect(swatch.getAttribute("style")).toContain("rgb(255, 0, 0)");
+    expect(swatch.getAttribute("title")).toBe("Red");
+    expect(swatch.getAttribute("aria-label")).toBe("Red");
   });
 
   it("handles capitalization and whitespace", () => {

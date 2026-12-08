@@ -350,7 +350,8 @@ const SidebarBody = ({
               key={c.name}
               onClick={() => toggleColor(c.name)}
               data-testid={`filter-color-${c.name}`}
-              title={c.name}
+              title={colorLabel(c.name, lang)}
+              aria-label={colorLabel(c.name, lang)}
               className={`h-7 w-7 rounded-full border-2 transition ${
                 colors.includes(c.name) ? "border-[#D4A53A] ring-2 ring-[#D4A53A]/50" : "border-white/30"
               }`}

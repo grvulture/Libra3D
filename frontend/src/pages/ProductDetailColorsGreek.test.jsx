@@ -44,6 +44,8 @@ describe("ProductDetail colors (el)", () => {
     const swatch = container.querySelector('[data-testid="product-color-Κόκκινο"]');
     expect(swatch).not.toBeNull();
     expect(swatch.getAttribute("style")).toContain("rgb(255, 0, 0)");
+    expect(swatch.getAttribute("title")).toBe("Κόκκινο");
+    expect(swatch.getAttribute("aria-label")).toBe("Κόκκινο");
   });
 
   it("keeps white distinguishable with a border", () => {

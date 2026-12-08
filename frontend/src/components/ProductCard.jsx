@@ -6,7 +6,7 @@ import { useLocale } from "../context/LocaleContext";
 import { useCategories } from "../hooks/useCategories";
 import { localizedText } from "../utils/productLocale";
 import { productBaseSchedule, isTieredSchedule, minSchedulePrice } from "../utils/pricing";
-import { parseProductColors, colorHex } from "../utils/productColors";
+import { parseProductColors, colorHex, colorLabel } from "../utils/productColors";
 
 
 export const ProductCard = ({ product }) => {
@@ -79,7 +79,8 @@ export const ProductCard = ({ product }) => {
               {colors.slice(0, 5).map((c) => (
                 <span
                   key={c}
-                  title={c}
+                  title={colorLabel(c, lang)}
+                  aria-label={colorLabel(c, lang)}
                   className="h-3.5 w-3.5 rounded-full border border-white/30"
                   style={{ background: colorHex(c) }}
                 />

@@ -107,6 +107,14 @@ describe("Shop colors filter", () => {
     expect(container.querySelector('[data-testid="filter-color-24+"]')).toBeNull();
   });
 
+  it("uses localized hover tooltips for color filters", () => {
+    const container = renderShop();
+    const button = container.querySelector('[data-testid="filter-color-Red"]');
+    expect(button).not.toBeNull();
+    expect(button.getAttribute("title")).toBe("Red");
+    expect(button.getAttribute("aria-label")).toBe("Red");
+  });
+
   it("dedups colors stored in different languages", () => {
     const container = renderShop();
     expect(container.querySelector('[data-testid="filter-color-Black"]')).not.toBeNull();
