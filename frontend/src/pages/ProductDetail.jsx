@@ -98,8 +98,8 @@ const ProductDetail = () => {
   const nfcPrice = product.nfcPrice ?? product.nfc_price ?? (product.nfc && product.nfc.price) ?? 0.5;
   const nfcUnit = nfcAvailable ? Number(nfcPrice) : 0;
   const nfcTotal = nfcEnabled ? nfcUnit * qty : 0;
-  const selectedUnit = baseUnit + (designAddon ? designUnit : 0) + (reverseAddon ? reverseUnit : 0) + (nfcEnabled ? nfcUnit : 0);
-  const selectedLineTotal = selectedUnit * qty;
+  const selectedUnit = baseUnit + (reverseAddon ? reverseUnit : 0) + (nfcEnabled ? nfcUnit : 0);
+  const selectedLineTotal = selectedUnit * qty + (designAddon ? designUnit : 0);
   const showComparison = !isBaseTiered;
 
   const handleAdd = () => addItem(product, qty, color, { design: designAddon, reverse: reverseAddon, nfc: nfcEnabled });
@@ -414,9 +414,9 @@ const ProductDetail = () => {
                     />
                   </div>
 
-                  {(hasDesign || hasReverse) && (
+                  {(hasDesign || hasReverse || nfcAvailable) && (
                     <div data-testid="product-addon-options" className="space-y-3 border border-[#D4A53A]/20 p-3">
-                      <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A]">Options</div>
+                      <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A]">{t("common.options")}</div>
                       {hasDesign && (
                         <label className="flex items-center justify-between gap-3">
                           <span className="flex items-center gap-2">
@@ -426,7 +426,7 @@ const ProductDetail = () => {
                               onChange={(e) => setDesignAddon(e.target.checked)}
                               data-testid="product-addon-design"
                             />
-                            Design service (μακέτα)
+                            {t("common.design")}
                           </span>
                           <span className="flex items-center gap-2">
                             <span className="text-[#D4A53A]">{formatPrice(designUnit)}</span>
@@ -468,7 +468,7 @@ const ProductDetail = () => {
                               onChange={(e) => setReverseAddon(e.target.checked)}
                               data-testid="product-addon-reverse"
                             />
-                            Reverse-side printing
+                            {t("common.reverseSidePrinting")}
                           </span>
                           <span className="flex items-center gap-2">
                             <span className="text-[#D4A53A]">{formatPrice(reverseUnit)}</span>
@@ -516,11 +516,11 @@ const ProductDetail = () => {
                         </label>
                       )}
                       <div data-testid="product-price-breakdown" className="border-t border-[#D4A53A]/15 pt-2 text-sm space-y-1">
-                        <div className="flex justify-between"><span>Base</span><span>{formatPrice(baseUnit)}</span></div>
-                        {designAddon && <div className="flex justify-between"><span>Design</span><span>{formatPrice(designUnit)}</span></div>}
-                        {reverseAddon && <div className="flex justify-between"><span>Reverse-side</span><span>{formatPrice(reverseUnit)}</span></div>}
+                        <div className="flex justify-between"><span>{t("common.base")}</span><span>{formatPrice(baseUnit)}</span></div>
+                        {designAddon && <div className="flex justify-between"><span>{t("common.design")}</span><span>{formatPrice(designUnit)}</span></div>}
+                        {reverseAddon && <div className="flex justify-between"><span>{t("common.reverseSidePrinting")}</span><span>{formatPrice(reverseUnit)}</span></div>}
                         {nfcEnabled && <div className="flex justify-between"><span>NFC</span><span>{formatPrice(nfcUnit)}</span></div>}
-                        <div className="flex justify-between font-bold"><span>Total ({qty})</span><span>{formatPrice(selectedLineTotal)}</span></div>
+                        <div className="flex justify-between font-bold"><span>{t("common.total")} ({qty})</span><span>{formatPrice(selectedLineTotal)}</span></div>
                       </div>
                     </div>
                   )}

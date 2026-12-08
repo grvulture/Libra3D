@@ -73,7 +73,11 @@ export const CartProvider = ({ children }) => {
   const clearCart = useCallback(() => setItems([]), []);
 
   const subtotal = useMemo(
-    () => items.reduce((sum, p) => sum + resolveCartItemUnitPrice(p) * p.qty, 0),
+    () => items.reduce((sum, p) => {
+      const baseLine = resolveCartItemUnitPrice(p) * p.qty;
+      const designFee = (p.addons && p.addons.design) ? resolveUnitPrice(p.productPricing && p.productPricing.design, p.qty, 0) : 0;
+      return sum + baseLine + designFee;
+    }, 0),
     [items]
   );
   const totalCount = useMemo(() => items.reduce((s, p) => s + p.qty, 0), [items]);

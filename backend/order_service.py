@@ -228,10 +228,11 @@ async def _canonical_items(db, items: List[OrderItemInput]):
             raise ValueError(f"nfc not available for product: {item.product_id}")
         nfc_unit = _product_nfc_price(product) if nfc_enabled else 0.0
         nfc_total = money(nfc_unit * item.quantity) if nfc_enabled else 0.0
+        design_fee = money(addon_units["design"]) if "design" in selected else 0.0
 
-        total_unit = base_unit + (addon_units["design"] if "design" in selected else 0.0) + (addon_units["reverse_side"] if "reverse_side" in selected else 0.0) + (nfc_unit if nfc_enabled else 0.0)
+        total_unit = base_unit + (addon_units["reverse_side"] if "reverse_side" in selected else 0.0) + (nfc_unit if nfc_enabled else 0.0)
         line_total = money(total_unit * item.quantity)
-        subtotal = money(subtotal + line_total)
+        subtotal = money(subtotal + line_total + design_fee)
         result.append(
             {
                 "product_id": product["id"],
@@ -246,6 +247,7 @@ async def _canonical_items(db, items: List[OrderItemInput]):
                 "nfc": nfc_enabled,
                 "nfc_unit_price": nfc_unit if nfc_enabled else 0.0,
                 "nfc_total": nfc_total,
+                "design_fee": design_fee,
                 "line_total": line_total,
                 "price_mode": base_mode,
                 "applied_tier": base_tier,
@@ -269,6 +271,7 @@ async def _canonical_items(db, items: List[OrderItemInput]):
                         "unit_price": nfc_unit if nfc_enabled else 0.0,
                         "total": nfc_total,
                     },
+                    "design_fee": design_fee,
                 },
             }
         )
