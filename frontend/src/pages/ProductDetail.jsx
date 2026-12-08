@@ -7,7 +7,7 @@ import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { localizedText } from "../utils/productLocale";
 import { parseProductColors, getNamedProductColors, hasManyColors, colorHex, colorLabel } from "../utils/productColors";
-import { productBaseSchedule, isTieredSchedule, minSchedulePrice, resolveUnitPrice, scheduleTiers } from "../utils/pricing";
+import { productBaseSchedule, productPricing, isTieredSchedule, minSchedulePrice, resolveUnitPrice, scheduleTiers } from "../utils/pricing";
 import { ProductCard } from "../components/ProductCard";
 import { Switch } from "../components/ui/switch";
 
@@ -28,6 +28,11 @@ const ProductDetail = () => {
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [showDiscounts, setShowDiscounts] = useState(false);
+  const [designAddon, setDesignAddon] = useState(false);
+  const [reverseAddon, setReverseAddon] = useState(false);
+  const [nfcEnabled, setNfcEnabled] = useState(false);
+  const [designTiersOpen, setDesignTiersOpen] = useState(false);
+  const [reverseTiersOpen, setReverseTiersOpen] = useState(false);
   const [color, setColor] = useState(null);
   const [tab, setTab] = useState("description");
   const [customizeEnabled, setCustomizeEnabled] = useState(false);
@@ -79,9 +84,27 @@ const ProductDetail = () => {
     );
   }
 
-  const handleAdd = () => addItem(product, qty, color);
+  const pricing = productPricing(product);
+  const baseSchedule = (pricing && pricing.base) || productBaseSchedule(product);
+  const designSchedule = pricing && pricing.design;
+  const reverseSchedule = pricing && pricing.reverse_side;
+  const hasDesign = Boolean(designSchedule);
+  const hasReverse = Boolean(reverseSchedule);
+  const isBaseTiered = isTieredSchedule(baseSchedule);
+  const baseUnit = resolveUnitPrice(baseSchedule, qty, product.price);
+  const designUnit = hasDesign ? resolveUnitPrice(designSchedule, qty, 0) : 0;
+  const reverseUnit = hasReverse ? resolveUnitPrice(reverseSchedule, qty, 0) : 0;
+  const nfcAvailable = Boolean(product.nfcAvailable || product.nfc_available || (product.nfc && product.nfc.available));
+  const nfcPrice = product.nfcPrice ?? product.nfc_price ?? (product.nfc && product.nfc.price) ?? 0.5;
+  const nfcUnit = nfcAvailable ? Number(nfcPrice) : 0;
+  const nfcTotal = nfcEnabled ? nfcUnit * qty : 0;
+  const selectedUnit = baseUnit + (designAddon ? designUnit : 0) + (reverseAddon ? reverseUnit : 0) + (nfcEnabled ? nfcUnit : 0);
+  const selectedLineTotal = selectedUnit * qty;
+  const showComparison = !isBaseTiered;
+
+  const handleAdd = () => addItem(product, qty, color, { design: designAddon, reverse: reverseAddon, nfc: nfcEnabled });
   const handleBuyNow = () => {
-    addItem(product, qty, color);
+    addItem(product, qty, color, { design: designAddon, reverse: reverseAddon, nfc: nfcEnabled });
     setTimeout(() => { setDrawerOpen(false); navigate("/checkout"); }, 100);
   };
 
@@ -159,7 +182,7 @@ const ProductDetail = () => {
           {(() => {
             const baseSchedule = productBaseSchedule(product);
             const tiered = isTieredSchedule(baseSchedule);
-            const selectedPrice = resolveUnitPrice(baseSchedule, qty, product.price);
+            const selectedPrice = selectedUnit;
             const fromPrice = minSchedulePrice(baseSchedule, product.price);
             return (
               <>
@@ -172,7 +195,9 @@ const ProductDetail = () => {
                   <span data-testid="product-price" className="font-heading font-black text-4xl text-[#D4A53A]">
                     {formatPrice(selectedPrice)}
                   </span>
-                  <span className="text-white/40 text-sm line-through mb-1.5">{formatPrice(product.price * 1.2)}</span>
+                  {showComparison && (
+                    <span className="text-white/40 text-sm line-through mb-1.5">{formatPrice(product.price * 1.2)}</span>
+                  )}
                   {tiered && (
                     <button
                       type="button"
@@ -389,6 +414,116 @@ const ProductDetail = () => {
                     />
                   </div>
 
+                  {(hasDesign || hasReverse) && (
+                    <div data-testid="product-addon-options" className="space-y-3 border border-[#D4A53A]/20 p-3">
+                      <div className="text-[11px] uppercase tracking-[0.22em] text-[#D4A53A]">Options</div>
+                      {hasDesign && (
+                        <label className="flex items-center justify-between gap-3">
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={designAddon}
+                              onChange={(e) => setDesignAddon(e.target.checked)}
+                              data-testid="product-addon-design"
+                            />
+                            Design service (μακέτα)
+                          </span>
+                          <span className="flex items-center gap-2">
+                            <span className="text-[#D4A53A]">{formatPrice(designUnit)}</span>
+                            {isTieredSchedule(designSchedule) && (
+                              <button
+                                type="button"
+                                data-testid="product-addon-design-info"
+                                aria-expanded={designTiersOpen}
+                                aria-controls="design-discounts"
+                                onClick={() => setDesignTiersOpen((v) => !v)}
+                                className="h-6 w-6 flex items-center justify-center border border-[#D4A53A]/40 text-[#D4A53A]"
+                              >
+                                ⓘ
+                              </button>
+                            )}
+                          </span>
+                        </label>
+                      )}
+                      {designTiersOpen && hasDesign && isTieredSchedule(designSchedule) && (
+                        <div id="design-discounts" role="table" aria-label="Quantity discounts" className="border border-[#D4A53A]/20 p-3">
+                          <table className="w-full text-sm">
+                            <tbody>
+                              {scheduleTiers(designSchedule).map((tier, idx) => (
+                                <tr key={idx} className="border-t border-[#D4A53A]/10">
+                                  <td className="py-1 text-white/80">{tier.min_quantity ?? tier.min}–{tier.max_quantity ?? tier.max ?? "+"}</td>
+                                  <td className="py-1 text-right text-[#D4A53A]">{formatPrice(tier.unit_price ?? tier.price ?? tier.amount)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                      {hasReverse && (
+                        <label className="flex items-center justify-between gap-3">
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={reverseAddon}
+                              onChange={(e) => setReverseAddon(e.target.checked)}
+                              data-testid="product-addon-reverse"
+                            />
+                            Reverse-side printing
+                          </span>
+                          <span className="flex items-center gap-2">
+                            <span className="text-[#D4A53A]">{formatPrice(reverseUnit)}</span>
+                            {isTieredSchedule(reverseSchedule) && (
+                              <button
+                                type="button"
+                                data-testid="product-addon-reverse-info"
+                                aria-expanded={reverseTiersOpen}
+                                aria-controls="reverse-discounts"
+                                onClick={() => setReverseTiersOpen((v) => !v)}
+                                className="h-6 w-6 flex items-center justify-center border border-[#D4A53A]/40 text-[#D4A53A]"
+                              >
+                                ⓘ
+                              </button>
+                            )}
+                          </span>
+                        </label>
+                      )}
+                      {reverseTiersOpen && hasReverse && isTieredSchedule(reverseSchedule) && (
+                        <div id="reverse-discounts" role="table" aria-label="Quantity discounts" className="border border-[#D4A53A]/20 p-3">
+                          <table className="w-full text-sm">
+                            <tbody>
+                              {scheduleTiers(reverseSchedule).map((tier, idx) => (
+                                <tr key={idx} className="border-t border-[#D4A53A]/10">
+                                  <td className="py-1 text-white/80">{tier.min_quantity ?? tier.min}–{tier.max_quantity ?? tier.max ?? "+"}</td>
+                                  <td className="py-1 text-right text-[#D4A53A]">{formatPrice(tier.unit_price ?? tier.price ?? tier.amount)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                      {nfcAvailable && (
+                        <label className="flex items-center justify-between gap-3">
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={nfcEnabled}
+                              onChange={(e) => setNfcEnabled(e.target.checked)}
+                              data-testid="product-addon-nfc"
+                            />
+                            NFC
+                          </span>
+                          <span className="text-[#D4A53A]">{formatPrice(nfcUnit)}</span>
+                        </label>
+                      )}
+                      <div data-testid="product-price-breakdown" className="border-t border-[#D4A53A]/15 pt-2 text-sm space-y-1">
+                        <div className="flex justify-between"><span>Base</span><span>{formatPrice(baseUnit)}</span></div>
+                        {designAddon && <div className="flex justify-between"><span>Design</span><span>{formatPrice(designUnit)}</span></div>}
+                        {reverseAddon && <div className="flex justify-between"><span>Reverse-side</span><span>{formatPrice(reverseUnit)}</span></div>}
+                        {nfcEnabled && <div className="flex justify-between"><span>NFC</span><span>{formatPrice(nfcUnit)}</span></div>}
+                        <div className="flex justify-between font-bold"><span>Total ({qty})</span><span>{formatPrice(selectedLineTotal)}</span></div>
+                      </div>
+                    </div>
+                  )}
                   <div role="status" data-testid="product-customization-notice" className="border border-[#D4A53A]/20 bg-[#0A4143]/60 p-3 text-xs text-white/75">
                     {t("pd.customizationPreviewNotice")}
                   </div>

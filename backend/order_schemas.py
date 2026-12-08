@@ -1,15 +1,25 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class OrderItemInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="allow")
 
     product_id: str = Field(min_length=1, max_length=80)
     quantity: int = Field(ge=1, le=1000)
     color: Optional[str] = Field(default=None, max_length=80)
+    design_service: Optional[bool] = False
+    design: Optional[bool] = False
+    maketa: Optional[bool] = False
+    reverse_side_printing: Optional[bool] = False
+    nfc: Optional[bool] = False
+    reverse: Optional[bool] = False
+    flip_side_printing: Optional[bool] = False
+    addons: Optional[List[str]] = None
+    selected_addons: Optional[List[str]] = None
+    options: Optional[Dict[str, Any]] = None
 
 
 class OrderCreate(BaseModel):

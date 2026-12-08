@@ -1,4 +1,4 @@
-import { resolveUnitPrice, productBaseSchedule } from "../utils/pricing";
+import { resolveUnitPrice, productBaseSchedule, productPricing, resolveCartItemUnitPrice } from "../utils/pricing";
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
 
 const CartContext = createContext(null);
@@ -25,7 +25,7 @@ export const CartProvider = ({ children }) => {
     }
   }, [items]);
 
-  const addItem = useCallback((product, qty = 1, color = null) => {
+  const addItem = useCallback((product, qty = 1, color = null, options = {}) => {
     setItems((prev) => {
       const key = `${product.id}__${color || product.colors[0]}`;
       const existing = prev.find((p) => p.key === key);
@@ -40,6 +40,14 @@ export const CartProvider = ({ children }) => {
           name: product.name,
           price: product.price,
           priceSchedule: productBaseSchedule(product),
+          productPricing: productPricing(product),
+          addons: {
+            design: Boolean(options.design || options.design_service),
+            reverse: Boolean(options.reverse || options.reverse_side || options.reverse_side_printing),
+            nfc: Boolean(options.nfc || options.nfc_enabled),
+          },
+          nfcAvailable: Boolean(product.nfcAvailable || product.nfc_available || (product.nfc && product.nfc.available)),
+          nfcPrice: product.nfcPrice ?? product.nfc_price ?? (product.nfc && product.nfc.price) ?? 0.5,
           image: product.images[0],
           material: product.material,
           color: color || product.colors[0],
@@ -65,12 +73,12 @@ export const CartProvider = ({ children }) => {
   const clearCart = useCallback(() => setItems([]), []);
 
   const subtotal = useMemo(
-    () => items.reduce((sum, p) => sum + resolveUnitPrice(p.priceSchedule, p.qty, p.price) * p.qty, 0),
+    () => items.reduce((sum, p) => sum + resolveCartItemUnitPrice(p) * p.qty, 0),
     [items]
   );
   const totalCount = useMemo(() => items.reduce((s, p) => s + p.qty, 0), [items]);
 
-  const lineTotalFor = (item) => resolveUnitPrice(item.priceSchedule, item.qty, item.price) * item.qty;
+  const lineTotalFor = (item) => resolveCartItemUnitPrice(item) * item.qty;
   const value = {
     items,
     drawerOpen,

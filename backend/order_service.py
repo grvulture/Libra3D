@@ -59,6 +59,128 @@ def _product_base_schedule(product):
     return container
 
 
+
+_ADDON_ALIASES = {
+    "design": {"design", "design_service", "maketa", "design_price", "maketa_service"},
+    "reverse_side": {"reverse_side", "reverse", "reverse_side_printing", "flip_side", "flip", "back", "back_side", "reverse_printing"},
+}
+
+
+def _extra(item):
+    return getattr(item, "__pydantic_extra__", None) or {}
+
+
+def _selected_addons(item):
+    selected = set()
+    # explicit boolean fields
+    for field in ("design_service", "design", "maketa", "design_price"):
+        if getattr(item, field, None) is True:
+            selected.add("design")
+    for field in ("reverse_side_printing", "reverse", "reverse_side", "flip_side_printing", "flip", "back", "back_side"):
+        if getattr(item, field, None) is True:
+            selected.add("reverse_side")
+    # extra booleans
+    extra = _extra(item)
+    for key, value in extra.items():
+        if value is True:
+            for addon, aliases in _ADDON_ALIASES.items():
+                if key in aliases or key.lower() in aliases:
+                    selected.add(addon)
+    # list fields
+    for field in ("addons", "selected_addons", "addon_list", "selectedAddons"):
+        value = getattr(item, field, None)
+        if value is None:
+            value = extra.get(field)
+        if isinstance(value, (list, tuple, set)):
+            for entry in value:
+                if isinstance(entry, str):
+                    token = entry.strip().lower().replace("-", "_").replace(" ", "_")
+                    for addon, aliases in _ADDON_ALIASES.items():
+                        if token in aliases or token == addon:
+                            selected.add(addon)
+    # options dict
+    options = getattr(item, "options", None)
+    if options is None:
+        options = extra.get("options")
+    if isinstance(options, dict):
+        for key, value in options.items():
+            if value is True or value == 1 or str(value).lower() in {"true", "yes", "1"}:
+                token = str(key).strip().lower().replace("-", "_").replace(" ", "_")
+                for addon, aliases in _ADDON_ALIASES.items():
+                    if token in aliases or token == addon:
+                        selected.add(addon)
+    return selected
+
+
+def _product_addon_schedule(product, addon):
+    pricing = _product_pricing(product)
+    if isinstance(pricing, dict):
+        if addon == "design":
+            return pricing.get("design")
+        if addon == "reverse_side":
+            return pricing.get("reverse_side")
+    # aliases
+    if addon == "design":
+        for key in ("design_price", "designPrice", "maketa_price", "maketaPrice"):
+            if isinstance(product.get(key), dict):
+                return product.get(key)
+    if addon == "reverse_side":
+        for key in ("reverse_side_price", "reverseSidePrice", "reverse_price", "reversePrice", "flip_side_price", "flipSidePrice"):
+            if isinstance(product.get(key), dict):
+                return product.get(key)
+    return None
+
+
+def _nfc_selected(item):
+    if getattr(item, "nfc", None) is True:
+        return True
+    extra = getattr(item, "__pydantic_extra__", None) or {}
+    if extra.get("nfc") is True:
+        return True
+    options = getattr(item, "options", None)
+    if options is None:
+        options = extra.get("options")
+    if isinstance(options, dict):
+        value = options.get("nfc")
+        if value is True or value == 1 or str(value).lower() in {"true", "yes", "1"}:
+            return True
+    addons = getattr(item, "addons", None)
+    if addons is None:
+        addons = extra.get("addons")
+    if isinstance(addons, (list, tuple, set)):
+        for entry in addons:
+            if isinstance(entry, str) and entry.strip().lower() in {"nfc", "nfc_enabled"}:
+                return True
+    selected = getattr(item, "selected_addons", None)
+    if selected is None:
+        selected = extra.get("selected_addons")
+    if isinstance(selected, (list, tuple, set)):
+        for entry in selected:
+            if isinstance(entry, str) and entry.strip().lower() in {"nfc", "nfc_enabled"}:
+                return True
+    return False
+
+
+def _product_nfc_available(product):
+    if isinstance(product.get("nfc"), dict):
+        return bool(product["nfc"].get("available", product["nfc"].get("enabled", False)))
+    if "nfcAvailable" in product:
+        return bool(product.get("nfcAvailable"))
+    if "nfc_available" in product:
+        return bool(product.get("nfc_available"))
+    return False
+
+
+def _product_nfc_price(product):
+    if isinstance(product.get("nfc"), dict):
+        value = product["nfc"].get("price", product["nfc"].get("unit_price"))
+        if value is not None:
+            return float(value)
+    for key in ("nfcPrice", "nfc_price", "nfcUnitPrice"):
+        if product.get(key) is not None:
+            return float(product.get(key))
+    return 0.5
+
 async def _canonical_items(db, items: List[OrderItemInput]):
     if not items:
         raise ValueError("cart is empty")
@@ -75,12 +197,40 @@ async def _canonical_items(db, items: List[OrderItemInput]):
             color = product["colors"][0]
         if color is not None and product.get("colors") and color not in product["colors"]:
             raise ValueError(f"invalid color for product: {item.product_id}")
-        schedule = _product_base_schedule(product)
-        unit_price, applied_tier, price_mode = pricing.resolve_unit_price(
-            schedule, item.quantity, product.get("price")
+        selected = _selected_addons(item)
+        base_schedule = _product_base_schedule(product)
+        base_unit, base_tier, base_mode = pricing.resolve_unit_price(
+            base_schedule, item.quantity, product.get("price")
         )
-        unit_price = float(unit_price)
-        line_total = money(unit_price * item.quantity)
+        base_unit = float(base_unit)
+
+        addon_units = {}
+        addon_tiers = {}
+        addon_modes = {}
+        for addon in ("design", "reverse_side"):
+            if addon in selected:
+                addon_schedule = _product_addon_schedule(product, addon)
+                if not addon_schedule:
+                    raise ValueError(f"addon not available for product: {item.product_id}")
+                addon_unit, addon_tier, addon_mode = pricing.resolve_unit_price(
+                    addon_schedule, item.quantity, None
+                )
+                addon_units[addon] = float(addon_unit)
+                addon_tiers[addon] = addon_tier
+                addon_modes[addon] = addon_mode
+            else:
+                addon_units[addon] = 0.0
+                addon_tiers[addon] = None
+                addon_modes[addon] = None
+
+        nfc_enabled = _nfc_selected(item)
+        if nfc_enabled and not _product_nfc_available(product):
+            raise ValueError(f"nfc not available for product: {item.product_id}")
+        nfc_unit = _product_nfc_price(product) if nfc_enabled else 0.0
+        nfc_total = money(nfc_unit * item.quantity) if nfc_enabled else 0.0
+
+        total_unit = base_unit + (addon_units["design"] if "design" in selected else 0.0) + (addon_units["reverse_side"] if "reverse_side" in selected else 0.0) + (nfc_unit if nfc_enabled else 0.0)
+        line_total = money(total_unit * item.quantity)
         subtotal = money(subtotal + line_total)
         result.append(
             {
@@ -89,16 +239,36 @@ async def _canonical_items(db, items: List[OrderItemInput]):
                 "material": product.get("material"),
                 "color": color,
                 "quantity": item.quantity,
-                "unit_price": unit_price,
+                "unit_price": total_unit,
+                "base_unit_price": base_unit,
+                "addon_unit_prices": {k: addon_units[k] for k in ("design", "reverse_side") if k in selected},
+                "selected_addons": sorted(selected),
+                "nfc": nfc_enabled,
+                "nfc_unit_price": nfc_unit if nfc_enabled else 0.0,
+                "nfc_total": nfc_total,
                 "line_total": line_total,
-                "price_mode": price_mode,
-                "applied_tier": applied_tier,
+                "price_mode": base_mode,
+                "applied_tier": base_tier,
                 "pricing_snapshot": {
                     "base": {
-                        "mode": price_mode,
-                        "unit_price": unit_price,
-                        "tier": applied_tier,
-                    }
+                        "mode": base_mode,
+                        "unit_price": base_unit,
+                        "tier": base_tier,
+                    },
+                    "addons": {
+                        addon: {
+                            "mode": addon_modes[addon],
+                            "unit_price": addon_units[addon],
+                            "tier": addon_tiers[addon],
+                        }
+                        for addon in selected
+                    },
+                    "selected_addons": sorted(selected),
+                    "nfc": {
+                        "enabled": nfc_enabled,
+                        "unit_price": nfc_unit if nfc_enabled else 0.0,
+                        "total": nfc_total,
+                    },
                 },
             }
         )

@@ -85,3 +85,21 @@ export function productPricing(product) {
   }
   return null;
 }
+
+export function resolveCartItemUnitPrice(item) {
+  const pricing = item.productPricing || item.pricing;
+  const baseSchedule = (pricing && pricing.base) || item.priceSchedule || null;
+  const qty = item.qty || 1;
+  let unit = resolveUnitPrice(baseSchedule, qty, item.price);
+  const addons = item.addons || {};
+  if (addons.design || addons.design_service) {
+    unit += resolveUnitPrice(pricing && pricing.design, qty, 0);
+  }
+  if (addons.reverse || addons.reverse_side || addons.reverse_side_printing) {
+    unit += resolveUnitPrice(pricing && pricing.reverse_side, qty, 0);
+  }
+  if (addons.nfc || addons.nfc_enabled) {
+    unit += Number(item.nfcPrice ?? item.nfc_price ?? 0.5);
+  }
+  return unit;
+}

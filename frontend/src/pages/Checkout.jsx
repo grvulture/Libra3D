@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useCart } from "../context/CartContext";
 import { placeOrder } from "../api/orders";
 import { useLocale } from "../context/LocaleContext";
-import { resolveUnitPrice, productBaseSchedule } from "../utils/pricing";
+import { resolveCartItemUnitPrice } from "../utils/pricing";
 
 const Checkout = () => {
   const { items, subtotal, clearCart } = useCart();
@@ -168,7 +168,7 @@ const Checkout = () => {
                     <div className="text-[11px] uppercase tracking-[0.2em] text-white/55 mt-0.5">{it.material} · {it.color}</div>
                     <div className="text-xs text-white/60 mt-1">{t("common.qty")} {it.qty}</div>
                   </div>
-                  <div className="text-[#D4A53A] font-bold text-sm">{formatPrice(resolveUnitPrice(it.priceSchedule, it.qty, it.price) * it.qty)}</div>
+                  <div className="text-[#D4A53A] font-bold text-sm">{formatPrice(resolveCartItemUnitPrice(it) * it.qty)}</div>
                 </div>
               ))}
             </div>
