@@ -32,7 +32,22 @@ jest.mock("../hooks/useProducts", () => ({
         inStock: true,
         material: "PLA",
         materials: ["PLA"],
-        colors: ["Green", "Yellow", "Orange", "Pink", "#ff0000", "UnknownColor"],
+        colors: ["Green", "Yellow", "Orange", "Pink", "#ff0000", "UnknownColor", "Μαύρο", "Μπλε"],
+        dimensions: "10mm",
+        description: "Desc",
+        images: ["x"],
+        reviews: 5,
+        rating: 4,
+      },
+      {
+        id: "p3",
+        name: "Greek Black Product",
+        category: "home-decor",
+        price: 10,
+        inStock: true,
+        material: "PLA",
+        materials: ["PLA"],
+        colors: ["Μαύρο"],
         dimensions: "10mm",
         description: "Desc",
         images: ["x"],
@@ -90,6 +105,24 @@ describe("Shop colors filter", () => {
   it("does not show 24+ as an ordinary color", () => {
     const container = renderShop();
     expect(container.querySelector('[data-testid="filter-color-24+"]')).toBeNull();
+  });
+
+  it("dedups colors stored in different languages", () => {
+    const container = renderShop();
+    expect(container.querySelector('[data-testid="filter-color-Black"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="filter-color-Μαύρο"]')).toBeNull();
+    expect(container.querySelector('[data-testid="filter-color-Blue"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="filter-color-Μπλε"]')).toBeNull();
+  });
+
+  it("filters products when a color is stored in another language", () => {
+    const container = renderShop();
+    const button = container.querySelector('[data-testid="filter-color-Black"]');
+    act(() => {
+      button.click();
+    });
+    expect(container.querySelector('[data-testid="product-card-p3"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="product-card-p1"]')).toBeNull();
   });
 
   it("filters products by the selected color", () => {

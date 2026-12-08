@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, X, ChevronDown, Star } from "lucide-react";
 import { MATERIALS } from "../data/products";
-import { parseProductColors, isManyColorsValue, colorHex } from "../utils/productColors";
+import { parseProductColors, isManyColorsValue, colorHex, lookupColor, colorLabel } from "../utils/productColors";
 import { useCategories } from "../hooks/useCategories";
 import { useProducts } from "../hooks/useProducts";
 import { ProductCard } from "../components/ProductCard";
@@ -48,10 +48,12 @@ const Shop = () => {
       for (const token of parseProductColors(p?.colors)) {
         const trimmed = String(token || "").trim();
         if (!trimmed || isManyColorsValue(trimmed)) continue;
-        const key = trimmed.toLowerCase();
+        const entry = lookupColor(trimmed);
+        const display = entry ? colorLabel(trimmed, "en") : trimmed;
+        const key = display.toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
-        result.push({ name: trimmed, hex: colorHex(trimmed) });
+        result.push({ name: display, key, hex: colorHex(trimmed) });
       }
     }
     return result;
@@ -71,11 +73,23 @@ const Shop = () => {
     if (category !== "all") list = list.filter((p) => p.category === category);
     if (materials.length) list = list.filter((p) => materials.includes(p.material));
     if (colors.length) {
-      const selected = new Set(colors.map((c) => String(c).trim().toLowerCase()));
+      const keyForName = (name) => {
+        const option = availableColors.find((c) => c.name === name);
+        if (option) return option.key;
+        const entry = lookupColor(name);
+        const display = entry ? colorLabel(name, "en") : String(name || "").trim();
+        return display.toLowerCase();
+      };
+      const selected = new Set(colors.map(keyForName));
+      const tokenKey = (token) => {
+        const entry = lookupColor(token);
+        const display = entry ? colorLabel(token, "en") : String(token || "").trim();
+        return display.toLowerCase();
+      };
       list = list.filter((p) =>
         parseProductColors(p?.colors).some((c) => {
           const token = String(c || "").trim();
-          return token && !isManyColorsValue(token) && selected.has(token.toLowerCase());
+          return token && !isManyColorsValue(token) && selected.has(tokenKey(token));
         })
       );
     }
@@ -89,7 +103,7 @@ const Shop = () => {
     else if (sort === "best") list.sort((a, b) => b.reviews - a.reviews);
     else if (sort === "newest") list.sort((a, b) => Number(b.new) - Number(a.new));
     return list;
-  }, [products, category, materials, colors, price, availability, minRating, sort]);
+  }, [products, category, materials, colors, price, availability, minRating, sort, availableColors]);
 
   const clearAll = () => {
     setCategory("all");
