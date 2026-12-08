@@ -125,6 +125,7 @@ Do not build chat integration now, but keep ticket/message boundaries extensible
 - Stage 2 — Support-ticket vertical slice: complete, including persisted tickets/messages, guest access links, admin/support ticket management, and notification persistence/retry.
 - Stage 3 — Product/category vertical slice: complete, including admin product CRUD over the MongoDB-backed product catalogue, bilingual MongoDB-backed category management, admin category creation, admin-authorized signed direct-to-Cloudinary category image uploads with backend verification, and admin-authorized signed direct-to-Cloudinary product image uploads with backend verification. The admin product form uses server-generated IDs, bilingual Greek/English names and descriptions, multiple Cloudinary image uploads, and derived Best Seller/New badges.
 - Stage 4 — Order vertical slice: complete, including persisted checkout orders, server-side totals, and admin order management.
+- Quantity-based pricing: complete for base, reverse-side printing, and design schedules, including admin fixed/tiered editors, storefront `From` pricing and accessible discount disclosures, quantity-aware cart/checkout totals, per-piece NFC, design charged once per line, and `Price upon request` products with quote request/offer/acceptance flow.
 - Stage 5 — Hardening/handoff: complete for implemented scope, including request deduplication, timing/index hardening, and documentation.
 
 Completed scope also includes:

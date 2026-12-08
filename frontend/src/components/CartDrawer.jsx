@@ -121,7 +121,7 @@ export const CartDrawer = () => {
                     </button>
                   </div>
                   <div className="text-[#D4A53A] font-bold">
-                    {formatPrice(lineTotalFor(item))}
+                    {item.quote ? t("common.priceUponRequest") : formatPrice(lineTotalFor(item))}
                   </div>
                 </div>
               </div>

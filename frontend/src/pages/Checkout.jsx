@@ -4,6 +4,7 @@ import { CheckCircle2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "../context/CartContext";
 import { placeOrder } from "../api/orders";
+import { requestQuote } from "../api/quotes";
 import { useLocale } from "../context/LocaleContext";
 import { resolveCartItemUnitPrice } from "../utils/pricing";
 
@@ -14,6 +15,7 @@ const Checkout = () => {
   }, [items]);
   const { t, formatPrice } = useLocale();
   const navigate = useNavigate();
+  const hasQuote = items.some((it) => it.quote);
   const shipping = subtotal === 0 ? 0 : subtotal >= 75 ? 0 : 8.5;
   const total = subtotal + shipping;
 
@@ -25,6 +27,8 @@ const Checkout = () => {
   const [clientOrderId, setClientOrderId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [orderError, setOrderError] = useState("");
+  const [quoteId, setQuoteId] = useState(null);
+  const [requestingQuote, setRequestingQuote] = useState(false);
 
   const set = (k, v) => setForm((s) => ({ ...s, [k]: v }));
 
@@ -66,6 +70,42 @@ const Checkout = () => {
     }
   };
 
+  const requestOffer = async (e) => {
+    e.preventDefault();
+    if (!form.email || !form.first || !form.address) {
+      toast.error(t("checkout.errorRequired"));
+      return;
+    }
+    setRequestingQuote(true);
+    setOrderError("");
+    try {
+      const quote = await requestQuote({
+        email: form.email,
+        first_name: form.first,
+        last_name: form.last,
+        shipping_address: form.address,
+        city: form.city,
+        postal_code: form.zip,
+        country: form.country,
+        notes: form.notes || null,
+        items: items.map((item) => ({
+          product_id: item.id,
+          quantity: item.qty,
+          color: item.color,
+          design_service: Boolean(item.addons && item.addons.design),
+          reverse_side_printing: Boolean(item.addons && item.addons.reverse),
+          nfc: Boolean(item.addons && item.addons.nfc),
+        })),
+      });
+      setQuoteId(quote.id);
+    } catch (err) {
+      setOrderError(err?.response?.data?.detail || "Could not request offer.");
+      toast.error(err?.response?.data?.detail || t("checkout.errorRequired"));
+    } finally {
+      setRequestingQuote(false);
+    }
+  };
+
   if (items.length === 0 && !placed) {
     return (
       <div className="max-w-3xl mx-auto px-6 lg:px-10 py-32 text-center text-white">
@@ -94,6 +134,16 @@ const Checkout = () => {
           <Link to="/shop" className="btn-gold">{t("common.continueShopping")}</Link>
           <button onClick={() => navigate("/")} className="btn-ghost-gold">{t("checkout.backHome")}</button>
         </div>
+      </div>
+    );
+  }
+
+  if (quoteId) {
+    return (
+      <div data-testid="checkout-success" className="max-w-3xl mx-auto px-6 lg:px-10 py-32 text-center text-white">
+        <h1 className="font-heading font-black text-3xl">Quote requested</h1>
+        <p className="text-white/75 mt-5">Your quote ID is <span className="text-white font-bold">#{quoteId}</span>.</p>
+        <Link to="/shop" className="btn-gold mt-8 inline-flex">{t("common.continueShopping")}</Link>
       </div>
     );
   }
@@ -151,9 +201,15 @@ const Checkout = () => {
             </div>
           </FormBlock>
 
-          <button type="submit" data-testid="checkout-place-order" className="btn-gold w-full justify-center" disabled={submitting}>
-            <Lock size={14} /> {t("checkout.placeOrder")} · {formatPrice(total)}
-          </button>
+          {hasQuote ? (
+            <button type="button" data-testid="checkout-request-quote" onClick={requestOffer} className="btn-gold w-full justify-center" disabled={requestingQuote}>
+              Request offer
+            </button>
+          ) : (
+            <button type="submit" data-testid="checkout-place-order" className="btn-gold w-full justify-center" disabled={submitting}>
+              <Lock size={14} /> {t("checkout.placeOrder")} · {formatPrice(total)}
+            </button>
+          )}
         </form>
 
         <aside className="lg:col-span-5">
@@ -168,7 +224,7 @@ const Checkout = () => {
                     <div className="text-[11px] uppercase tracking-[0.2em] text-white/55 mt-0.5">{it.material} · {it.color}</div>
                     <div className="text-xs text-white/60 mt-1">{t("common.qty")} {it.qty}</div>
                   </div>
-                  <div className="text-[#D4A53A] font-bold text-sm">{formatPrice(resolveCartItemUnitPrice(it) * it.qty)}</div>
+                  <div className="text-[#D4A53A] font-bold text-sm">{it.quote ? t("common.priceUponRequest") : formatPrice(resolveCartItemUnitPrice(it) * it.qty)}</div>
                 </div>
               ))}
             </div>

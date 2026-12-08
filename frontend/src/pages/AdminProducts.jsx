@@ -35,6 +35,7 @@ const emptyForm = {
   images: [],
   nfcAvailable: false,
   nfcPrice: "0.50",
+  priceOnRequest: false,
 };
 
 const AdminProducts = () => {
@@ -214,6 +215,7 @@ const AdminProducts = () => {
         design_price: form.designEnabled ? buildSchedule(form.designPriceMode, form.designPriceFixed, form.designTiers) : null,
         nfcAvailable: form.nfcAvailable,
         nfcPrice: form.nfcAvailable ? Number(form.nfcPrice || 0.5) : 0,
+        price_on_request: form.priceOnRequest,
         inStock: form.inStock,
         customizable: form.customizable,
         materials: splitList(form.materials),
@@ -309,6 +311,7 @@ const AdminProducts = () => {
       images: Array.isArray(product.images) ? product.images : [],
       nfcAvailable: Boolean(product.nfcAvailable || product.nfc_available || (product.nfc && product.nfc.available)),
       nfcPrice: String(product.nfcPrice ?? product.nfc_price ?? (product.nfc && product.nfc.price) ?? 0.5),
+      priceOnRequest: Boolean(product.price_on_request || product.quote_required || product.price_upon_request),
     });
   };
 
@@ -561,6 +564,13 @@ const AdminProducts = () => {
         {form.nfcAvailable && (
           <input value={form.nfcPrice} onChange={(e) => setField("nfcPrice", e.target.value)} className="brand-input" placeholder="0.50" />
         )}
+      </div>
+
+      <div className="border border-[#D4A53A]/20 p-4 space-y-3">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={form.priceOnRequest} onChange={(e) => setField("priceOnRequest", e.target.checked)} />
+          <span>Price upon request</span>
+        </label>
       </div>
 
       <label className="block">

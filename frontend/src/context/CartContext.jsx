@@ -46,6 +46,7 @@ export const CartProvider = ({ children }) => {
             reverse: Boolean(options.reverse || options.reverse_side || options.reverse_side_printing),
             nfc: Boolean(options.nfc || options.nfc_enabled),
           },
+          quote: Boolean(product.price_on_request || product.quote_required || product.price_upon_request),
           nfcAvailable: Boolean(product.nfcAvailable || product.nfc_available || (product.nfc && product.nfc.available)),
           nfcPrice: product.nfcPrice ?? product.nfc_price ?? (product.nfc && product.nfc.price) ?? 0.5,
           image: product.images[0],

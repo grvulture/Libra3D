@@ -103,3 +103,14 @@ export function resolveCartItemUnitPrice(item) {
   }
   return unit;
 }
+
+export function isQuoteRequired(product) {
+  if (!product) return false;
+  if (product.price_on_request === true || product.quote_required === true || product.price_upon_request === true) return true;
+  if (product.pricing_mode === "quote" || product.price_mode === "quote" || product.quote === true) return true;
+  if (product.pricing && (product.pricing.price_on_request === true || product.pricing.mode === "quote")) return true;
+  if (product.price == null && product.base_price == null && !product.price_schedule && !product.priceSchedule) {
+    // only treat as quote if explicitly marked; otherwise false
+  }
+  return false;
+}

@@ -7,7 +7,7 @@ import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { localizedText } from "../utils/productLocale";
 import { parseProductColors, getNamedProductColors, hasManyColors, colorHex, colorLabel } from "../utils/productColors";
-import { productBaseSchedule, productPricing, isTieredSchedule, minSchedulePrice, resolveUnitPrice, scheduleTiers } from "../utils/pricing";
+import { productBaseSchedule, productPricing, isTieredSchedule, minSchedulePrice, resolveUnitPrice, scheduleTiers, isQuoteRequired } from "../utils/pricing";
 import { ProductCard } from "../components/ProductCard";
 import { Switch } from "../components/ui/switch";
 
@@ -179,7 +179,17 @@ const ProductDetail = () => {
             </span>
           </div>
 
-          {(() => {
+          {isQuoteRequired(product) ? (
+            <div className="mt-6 flex items-end gap-3 flex-wrap">
+              <span data-testid="product-price" className="font-heading font-black text-4xl text-[#D4A53A]">
+                {t("common.priceUponRequest")}
+              </span>
+              <details className="text-sm text-white/70">
+                <summary className="cursor-pointer text-[#D4A53A]">ⓘ</summary>
+                <div className="mt-2 max-w-md">{t("common.priceUponRequestHelp")}</div>
+              </details>
+            </div>
+          ) : (() => {
             const baseSchedule = productBaseSchedule(product);
             const tiered = isTieredSchedule(baseSchedule);
             const selectedPrice = selectedUnit;
@@ -516,11 +526,17 @@ const ProductDetail = () => {
                         </label>
                       )}
                       <div data-testid="product-price-breakdown" className="border-t border-[#D4A53A]/15 pt-2 text-sm space-y-1">
-                        <div className="flex justify-between"><span>{t("common.base")}</span><span>{formatPrice(baseUnit)}</span></div>
+                        {isQuoteRequired(product) ? (
+                          <div className="font-bold">{t("common.priceUponRequest")}</div>
+                        ) : (
+                          <>
+                            <div className="flex justify-between"><span>{t("common.base")}</span><span>{formatPrice(baseUnit)}</span></div>
                         {designAddon && <div className="flex justify-between"><span>{t("common.design")}</span><span>{formatPrice(designUnit)}</span></div>}
                         {reverseAddon && <div className="flex justify-between"><span>{t("common.reverseSidePrinting")}</span><span>{formatPrice(reverseUnit)}</span></div>}
                         {nfcEnabled && <div className="flex justify-between"><span>NFC</span><span>{formatPrice(nfcUnit)}</span></div>}
                         <div className="flex justify-between font-bold"><span>{t("common.total")} ({qty})</span><span>{formatPrice(selectedLineTotal)}</span></div>
+                          </>
+                        )}
                       </div>
                     </div>
                   )}

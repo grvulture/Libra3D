@@ -75,6 +75,8 @@ Product images use the admin-authorized signed direct-to-Cloudinary flow. Config
 - Category browsing from MongoDB, with bilingual category names/blurbs and admin-managed category images (URLs or Cloudinary uploads)
 
 - Product detail: image gallery, color/qty selectors with parsed comma-separated colors, localized color swatches/labels, white swatch border, 24+ color message, tabs with fixed 100 μm layer height, related products (customer-facing ratings and reviews are deferred)
+- Product pricing: reusable fixed or quantity-based schedules for base price, reverse-side printing, and design; `From` pricing, accessible quantity-discount disclosures, editable quantities, NFC (€0.50 per piece), design charged once per line, and `Price upon request` products
+- Quote flow: quote-required products can be added to cart and submitted as persisted quote requests; admins send offers and customers accept/decline, creating an order with the agreed amount
 
 - Cart drawer + localStorage-persisted cart
 

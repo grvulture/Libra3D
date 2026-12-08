@@ -85,6 +85,7 @@ All API routes use the `/api` prefix.
 - Admin product images: `POST /api/admin/products/upload-signature` (admin only; signed direct-to-Cloudinary upload; backend verifies asset before persistence)
 - Tickets: public ticket creation/access endpoints and admin/support ticket endpoints under `/api/admin/tickets`
 - Orders: `POST /api/orders`; admin order endpoints under `/api/admin/orders`
+- Quotes: `POST /api/quotes`, `GET /api/quotes/{quote_id}`, `POST /api/quotes/{quote_id}/accept`, `POST /api/quotes/{quote_id}/decline`; admin endpoints `GET /api/admin/quotes`, `GET /api/admin/quotes/{quote_id}`, `POST /api/admin/quotes/{quote_id}/offer`
 - Status checks: `/api/status`
 
 ## Role boundaries
@@ -116,6 +117,14 @@ Products:
 - Product images support multiple Cloudinary uploads through the signed direct-upload flow; the backend validates image type/size and verifies the uploaded asset before persisting its URL/public ID.
 - Customer-facing rating/review UI is intentionally hidden/deferred. Existing rating/review fields and product data are retained for future use, but the feature is not available to customers. Do not re-enable or build the UI without an explicit owner decision.
 - Product page color handling lives in `frontend/src/utils/productColors.js`: comma-separated stored values are parsed and trimmed; brand colors, standard English/Greek color names, and Light/Dark variants are mapped to swatch colors with localized labels; valid CSS colors are used directly; unknown values fall back to `#9CA3AF`; the exact `24+` marker is rendered as a localized message rather than a swatch.
+- Product pricing now supports reusable fixed or quantity-based schedules for base price, reverse-side printing, and design, with up to five contiguous tiers; blank tier rows are ignored and invalid schedules are rejected. Base, reverse-side, and design amounts are resolved server-side from canonical product data.
+- Admin product management supports independent fixed/quantity-based price schedules, optional reverse-side printing and design offerings, NFC availability, and `price upon request` products.
+- Storefront products show `From` pricing, quantity-aware unit prices, accessible quantity-discount disclosures, and `Price upon request` for quote-required products.
+- Cart and checkout use quantity-aware pricing, including per-piece NFC charges and a design service charged once per selected line; quote-required items cannot become normal priced orders.
+- NFC is an optional per-piece €0.50 charge configured per product and multiplied by quantity.
+- Design service is charged once per selected order line, even for quantity-based design fees.
+- Quote-required products support a quote request flow with persisted requests, admin offer creation, customer accept/decline, and immutable accepted-order snapshots.
+- Product quantity selectors are manually editable in addition to +/- controls.
 
 Categories:
 - Category records live in the MongoDB `categories` collection with bilingual `name` and `blurb` objects (`{ el, en }`) plus an image URL/public ID.

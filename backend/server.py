@@ -16,6 +16,8 @@ import product_service
 import category_service
 import cloudinary_service
 import order_service
+import quote_service
+from quote_schemas import QuoteCreate, QuoteOffer
 from order_schemas import OrderCreate, AdminOrderCreate, OrderUpdate
 import ticket_service
 from ticket_schemas import (
@@ -96,6 +98,7 @@ async def create_indexes():
     await db.orders.create_index("created_at")
     await db.orders.create_index("status")
     await db.orders.create_index("client_order_id", sparse=True, unique=True)
+    await db.quotes.create_index("id", unique=True)
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -861,6 +864,80 @@ async def change_password(payload: PasswordChangeRequest, request: Request):
         raise HTTPException(status_code=status_code, detail=detail)
     return {"detail": "Password changed"}
 
+
+# --- Quotes ---
+
+@api_router.post("/quotes", status_code=201)
+async def create_quote(payload: QuoteCreate, request: Request):
+    ip = request.client.host if request.client else "unknown"
+    try:
+        quote = await quote_service.create_quote(db, payload, ip=ip)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return quote
+
+
+@api_router.get("/quotes/{quote_id}")
+async def get_quote(quote_id: str):
+    quote = await quote_service.get_quote(db, quote_id)
+    if not quote:
+        raise HTTPException(status_code=404, detail="Quote not found")
+    return quote
+
+
+@api_router.post("/quotes/{quote_id}/accept")
+async def accept_quote(quote_id: str, request: Request):
+    ip = request.client.host if request.client else "unknown"
+    try:
+        quote, order = await quote_service.accept_quote(db, quote_id, ip=ip)
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 404 if "not found" in detail else 422
+        raise HTTPException(status_code=status_code, detail=detail)
+    return {"quote": quote, "order": order}
+
+
+@api_router.post("/quotes/{quote_id}/decline")
+async def decline_quote(quote_id: str):
+    try:
+        quote = await quote_service.decline_quote(db, quote_id)
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 404 if "not found" in detail else 422
+        raise HTTPException(status_code=status_code, detail=detail)
+    return quote
+
+
+@api_router.get("/admin/quotes")
+async def admin_list_quotes(request: Request, page: int = 1, page_size: int = 20, status: Optional[str] = None):
+    await auth.require_roles(db, request, "admin")
+    try:
+        return await quote_service.list_quotes(db, page=page, page_size=page_size, status=status)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@api_router.get("/admin/quotes/{quote_id}")
+async def admin_get_quote(quote_id: str, request: Request):
+    await auth.require_roles(db, request, "admin")
+    quote = await quote_service.get_quote(db, quote_id)
+    if not quote:
+        raise HTTPException(status_code=404, detail="Quote not found")
+    return quote
+
+
+@api_router.post("/admin/quotes/{quote_id}/offer")
+async def admin_offer_quote(quote_id: str, payload: QuoteOffer, request: Request):
+    await auth.require_roles(db, request, "admin")
+    auth.require_csrf(request)
+    user = await auth.get_current_user(db, request)
+    try:
+        quote = await quote_service.create_offer(db, quote_id, payload.amount, payload.message, payload.expires_in_days, user=user)
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 404 if "not found" in detail else 422
+        raise HTTPException(status_code=status_code, detail=detail)
+    return quote
 
 @app.get("/health")
 async def health_check():

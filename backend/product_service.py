@@ -193,6 +193,27 @@ def _normalize_existing_pricing(existing):
     return pricing
 
 
+
+_QUOTE_KEYS = ("price_on_request", "quote_required", "price_upon_request", "quote", "request_price", "priceOnRequest", "quoteRequired", "upon_request")
+_QUOTE_MODES = {"quote", "request", "upon_request", "price_on_request", "price_upon_request", "on_request"}
+
+
+def _is_quote_requested(data, container):
+    for key in _QUOTE_KEYS:
+        if data.get(key) is True:
+            return True
+    if isinstance(container, dict):
+        mode = container.get("mode", container.get("type", container.get("kind")))
+        if isinstance(mode, str) and mode.strip().lower() in _QUOTE_MODES:
+            return True
+        if container.get("quote") is True or container.get("price_on_request") is True:
+            return True
+    for key in ("pricing_mode", "price_mode", "mode"):
+        value = data.get(key)
+        if isinstance(value, str) and value.strip().lower() in _QUOTE_MODES:
+            return True
+    return False
+
 def _apply_pricing(data, existing, partial=False):
     # determine if any pricing-related input present
     relevant_keys = set(_CONTAINER_NAMES) | set(_BASE_ALIASES) | set(_REVERSE_ALIASES) | set(_DESIGN_ALIASES) | {"price"}
@@ -212,30 +233,38 @@ def _apply_pricing(data, existing, partial=False):
             container = data.pop(name)
             container_key = name
             break
+
+    quote_requested = _is_quote_requested(data, container)
     # pop top-level aliases from data as we consume
     # base
     base_raw = None
     base_found = False
-    if container is not None:
-        r, f = _raw_from_container(container, _BASE_CONTAINER_KEYS)
+    if quote_requested:
+        base_found = True
+        base_raw = None
+    else:
+        if container is not None:
+            r, f = _raw_from_container(container, _BASE_CONTAINER_KEYS)
+            if f:
+                base_raw = r
+                base_found = True
+        r, f = _raw_from_aliases(data, _BASE_ALIASES)
         if f:
             base_raw = r
             base_found = True
-    r, f = _raw_from_aliases(data, _BASE_ALIASES)
-    if f:
-        base_raw = r
-        base_found = True
-        for k in _BASE_ALIASES:
-            data.pop(k, None)
+            for k in _BASE_ALIASES:
+                data.pop(k, None)
     # price
     if "price" in data:
         val = data.get("price")
-        if isinstance(val, dict):
+        if val is None:
+            if quote_requested:
+                data.pop("price", None)
+        elif isinstance(val, dict):
             base_raw = val
             base_found = True
             data.pop("price", None)
         elif isinstance(val, (int, float, str)) and not isinstance(val, bool):
-            # only treat as base fixed if schedule not explicitly provided separately
             if not base_found:
                 base_raw = val
                 base_found = True
@@ -273,9 +302,10 @@ def _apply_pricing(data, existing, partial=False):
         if not (base_found or reverse_found or design_found or container_key):
             # nothing pricing-related
             return
-        if base_found:
+        if quote_requested:
+            pricing["base"] = None
+        elif base_found:
             if base_raw is None:
-                pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True) if False else 0
                 try:
                     pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True)
                 except Exception:
@@ -303,10 +333,11 @@ def _apply_pricing(data, existing, partial=False):
                     raise
     else:
         # create
-        if base_found and base_raw is not None:
+        if quote_requested:
+            pricing["base"] = None
+        elif base_found and base_raw is not None:
             pricing["base"] = _pricing_mod.normalize_price_schedule(base_raw, field="base price", required=True)
         elif not base_found:
-            # try price already popped? use 0
             pricing["base"] = _pricing_mod.normalize_price_schedule(0, field="base price", required=True)
         if reverse_found:
             pricing["reverse_side"] = _pricing_mod.normalize_price_schedule(reverse_raw, field="reverse-side price", required=False) if reverse_raw is not None else None
@@ -330,10 +361,20 @@ def _apply_pricing(data, existing, partial=False):
             base_min = _pricing_mod.min_price(pricing["base"])
         except Exception:
             base_min = 0
-    # pricing module function
-    base_min = _pricing_mod.min_price(pricing["base"])
-    data["price"] = base_min
+    if quote_requested or pricing.get("base") is None:
+        data["price"] = None
+    else:
+        # pricing module function
+        base_min = _pricing_mod.min_price(pricing["base"])
+        data["price"] = base_min
 
+    data["price_on_request"] = bool(quote_requested or pricing.get("base") is None)
+    data["quote_required"] = bool(data["price_on_request"])
+    data["price_upon_request"] = bool(data["price_on_request"])
+    data["pricing_mode"] = "quote" if data["price_on_request"] else ("tiered" if (isinstance(pricing.get("base"), dict) and pricing["base"].get("mode") == "tiered") else "fixed")
+    if data["price_on_request"]:
+        pricing["base"] = None
+        data["price"] = None
     # store canonical + aliases
     data["pricing"] = pricing
     data["prices"] = {k: (v if not isinstance(v, dict) else dict(v)) for k, v in pricing.items()}

@@ -5,7 +5,7 @@ import { useCart } from "../context/CartContext";
 import { useLocale } from "../context/LocaleContext";
 import { useCategories } from "../hooks/useCategories";
 import { localizedText } from "../utils/productLocale";
-import { productBaseSchedule, isTieredSchedule, minSchedulePrice } from "../utils/pricing";
+import { productBaseSchedule, isTieredSchedule, minSchedulePrice, isQuoteRequired } from "../utils/pricing";
 import { parseProductColors, colorHex, colorLabel } from "../utils/productColors";
 
 
@@ -94,11 +94,23 @@ export const ProductCard = ({ product }) => {
 
         <div className="flex items-end justify-between mt-5">
           <div className="text-[#D4A53A] font-heading font-bold text-xl">
-            {isTieredSchedule(productBaseSchedule(product)) && (
-              <span className="text-[10px] uppercase tracking-[0.18em] text-white/60 mr-2">{t("common.from")}</span>
+            {isQuoteRequired(product) ? (
+              <span className="text-sm">{t("common.priceUponRequest")}</span>
+            ) : (
+              <>
+                {isTieredSchedule(productBaseSchedule(product)) && (
+                  <span className="text-[10px] uppercase tracking-[0.18em] text-white/60 mr-2">{t("common.from")}</span>
+                )}
+                {formatPrice(isTieredSchedule(productBaseSchedule(product)) ? minSchedulePrice(productBaseSchedule(product), product.price) : product.price)}
+              </>
             )}
-            {formatPrice(isTieredSchedule(productBaseSchedule(product)) ? minSchedulePrice(productBaseSchedule(product), product.price) : product.price)}
           </div>
+          {isQuoteRequired(product) && (
+            <details className="mt-2 text-xs text-white/70">
+              <summary className="cursor-pointer text-[#D4A53A]">ⓘ</summary>
+              <div className="mt-1">{t("common.priceUponRequestHelp")}</div>
+            </details>
+          )}
           <button
             data-testid={`add-to-cart-${product.id}`}
             onClick={() => addItem(product, 1)}
