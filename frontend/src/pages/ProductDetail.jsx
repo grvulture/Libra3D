@@ -538,7 +538,30 @@ const ProductDetail = () => {
               <button onClick={() => setQty(Math.max(1, qty - 1))} data-testid="product-qty-dec" className="h-12 w-12 flex items-center justify-center text-white hover:text-[#D4A53A]">
                 <Minus size={14} />
               </button>
-              <div className="w-12 text-center text-white" data-testid="product-qty">{qty}</div>
+              <input
+              type="number"
+              min={1}
+              max={1000}
+              value={qty}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === "") {
+                  setQty(1);
+                  return;
+                }
+                const next = Number(raw);
+                if (Number.isInteger(next) && next >= 1 && next <= 1000) {
+                  setQty(next);
+                }
+              }}
+              onBlur={(e) => {
+                const next = Number(e.target.value);
+                if (!Number.isInteger(next) || next < 1) setQty(1);
+                else if (next > 1000) setQty(1000);
+              }}
+              data-testid="product-qty"
+              className="w-12 text-center text-white bg-transparent border-0 focus:outline-none"
+            />
               <button onClick={() => setQty(qty + 1)} data-testid="product-qty-inc" className="h-12 w-12 flex items-center justify-center text-white hover:text-[#D4A53A]">
                 <Plus size={14} />
               </button>

@@ -74,7 +74,7 @@ Product images use the admin-authorized signed direct-to-Cloudinary flow. Config
 
 - Category browsing from MongoDB, with bilingual category names/blurbs and admin-managed category images (URLs or Cloudinary uploads)
 
-- Product detail: image gallery, color/qty selectors, tabs, related products (customer-facing ratings and reviews are deferred)
+- Product detail: image gallery, color/qty selectors with parsed comma-separated colors, localized color swatches/labels, white swatch border, 24+ color message, tabs with fixed 100 μm layer height, related products (customer-facing ratings and reviews are deferred)
 
 - Cart drawer + localStorage-persisted cart
 

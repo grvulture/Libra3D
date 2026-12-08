@@ -1,30 +1,33 @@
 // Product color helpers: parsing, normalization, swatch resolution, and localization.
 import { COLORS } from "../data/products";
+import { TRANSLATIONS } from "../data/translations";
 
 const STANDARD_COLORS = [
-  { hex: "#FF0000", labels: { en: "Red", el: "Κόκκινο" }, names: ["red", "κόκκινο", "κοκκινο"] },
-  { hex: "#008000", labels: { en: "Green", el: "Πράσινο" }, names: ["green", "πράσινο", "πρασινο"] },
-  { hex: "#0000FF", labels: { en: "Blue", el: "Μπλε" }, names: ["blue", "μπλε"] },
-  { hex: "#FFFF00", labels: { en: "Yellow", el: "Κίτρινο" }, names: ["yellow", "κίτρινο", "κιτρινο"] },
-  { hex: "#FFA500", labels: { en: "Orange", el: "Πορτοκαλί" }, names: ["orange", "πορτοκαλί", "πορτοκαλι"] },
-  { hex: "#800080", labels: { en: "Purple", el: "Μωβ" }, names: ["purple", "μωβ"] },
-  { hex: "#FFC0CB", labels: { en: "Pink", el: "Ροζ" }, names: ["pink", "ροζ"] },
-  { hex: "#A52A2A", labels: { en: "Brown", el: "Καφέ" }, names: ["brown", "καφέ", "καφε"] },
-  { hex: "#000000", labels: { en: "Black", el: "Μαύρο" }, names: ["black", "μαύρο", "μαυρο"] },
-  { hex: "#FFFFFF", labels: { en: "White", el: "Λευκό" }, names: ["white", "λευκό", "λευκο", "άσπρο", "ασπρο"] },
-  { hex: "#808080", labels: { en: "Gray", el: "Γκρι" }, names: ["gray", "grey", "γκρι", "γκρίζο", "γκριζο"] },
-  { hex: "#00FFFF", labels: { en: "Cyan", el: "Κυανό" }, names: ["cyan", "κυανό", "κυανο"] },
-  { hex: "#FF00FF", labels: { en: "Magenta", el: "Ματζέντα" }, names: ["magenta", "ματζέντα", "ματζεντα"] },
+  { hex: "#FF0000", labelKey: "color.red", names: ["red", "κόκκινο", "κοκκινο"] },
+  { hex: "#008000", labelKey: "color.green", names: ["green", "πράσινο", "πρασινο"] },
+  { hex: "#0000FF", labelKey: "color.blue", names: ["blue", "μπλε"] },
+  { hex: "#FFFF00", labelKey: "color.yellow", names: ["yellow", "κίτρινο", "κιτρινο"] },
+  { hex: "#FFA500", labelKey: "color.orange", names: ["orange", "πορτοκαλί", "πορτοκαλι"] },
+  { hex: "#800080", labelKey: "color.purple", names: ["purple", "μωβ"] },
+  { hex: "#FFC0CB", labelKey: "color.pink", names: ["pink", "ροζ"] },
+  { hex: "#A52A2A", labelKey: "color.brown", names: ["brown", "καφέ", "καφε"] },
+  { hex: "#000000", labelKey: "color.black", names: ["black", "μαύρο", "μαυρο"] },
+  { hex: "#FFFFFF", labelKey: "color.white", names: ["white", "λευκό", "λευκο", "άσπρο", "ασπρο"] },
+  { hex: "#808080", labelKey: "color.gray", names: ["gray", "grey", "γκρι", "γκρίζο", "γκριζο"] },
+  { hex: "#D3D3D3", labelKey: "color.silver", names: ["silver", "ασημί", "ασημι"] },
+  { hex: "#00FFFF", labelKey: "color.cyan", names: ["cyan", "κυανό", "κυανο"] },
+  { hex: "#FF00FF", labelKey: "color.magenta", names: ["magenta", "ματζέντα", "ματζεντα"] },
+  ...(COLORS || []).map((color) => {
+    const labelKey = `color.${String(color.name || "").toLowerCase()}`;
+    const greek = (TRANSLATIONS?.el || {})[labelKey];
+    const names = [String(color.name || "").toLowerCase()];
+    if (greek) names.push(String(greek).toLowerCase());
+    return { hex: color.hex, labelKey, names };
+  }),
 ];
 
-const BRAND_COLORS = (COLORS || []).map((color) => ({
-  hex: color.hex,
-  labels: { en: color.name, el: color.name },
-  names: [String(color.name || "").toLowerCase()],
-}));
-
 const COLOR_LOOKUP = {};
-for (const entry of [...STANDARD_COLORS, ...BRAND_COLORS]) {
+for (const entry of STANDARD_COLORS) {
   for (const name of entry.names) {
     const key = String(name || "").trim().toLowerCase();
     if (key && !COLOR_LOOKUP[key]) COLOR_LOOKUP[key] = entry;
@@ -87,21 +90,22 @@ const adjustLightness = (hex, delta) => {
   return hslToHex(h, s, Math.min(1, Math.max(0, l + delta)));
 };
 
-for (const base of [...STANDARD_COLORS, ...BRAND_COLORS]) {
+for (const base of STANDARD_COLORS) {
   for (const variant of VARIANTS) {
     const hex = adjustLightness(base.hex, variant.delta);
+    const baseEn = (TRANSLATIONS?.en || {})[base.labelKey] || base.labelKey;
+    const baseEl = (TRANSLATIONS?.el || {})[base.labelKey] || base.labelKey;
     const entry = {
       hex,
-      labels: {
-        en: `${variant.en} ${base.labels.en}`,
-        el: `${variant.el} ${base.labels.el}`,
-      },
+      labelKey: null,
+      baseLabelKey: base.labelKey,
+      variantPrefixKey: variant.en === "Light" ? "color.light" : "color.dark",
       names: [],
     };
     const names = [
-      `${variant.en} ${base.labels.en}`,
-      `${variant.el} ${base.labels.el}`,
-      `${variant.en}${base.labels.en}`.replace(/\s+/g, ""),
+      `${variant.en} ${baseEn}`,
+      `${variant.el} ${baseEl}`,
+      `${variant.en}${baseEn}`.replace(/\\s+/g, ""),
     ];
     for (const name of names) {
       const key = String(name).trim().toLowerCase();
@@ -161,9 +165,19 @@ export const colorHex = (value) => {
   return "#9CA3AF";
 };
 
+const translateColor = (key, lang) => {
+  const dict = TRANSLATIONS?.[lang] || TRANSLATIONS?.en || {};
+  return dict[key] || TRANSLATIONS?.en?.[key] || key;
+};
+
 export const colorLabel = (value, lang = "en") => {
   const entry = lookupColor(value);
-  if (entry) return entry.labels?.[lang] || entry.labels?.en || String(value || "").trim();
+  if (entry) {
+    if (entry.labelKey) return translateColor(entry.labelKey, lang);
+    if (entry.baseLabelKey && entry.variantPrefixKey) {
+      return `${translateColor(entry.variantPrefixKey, lang)} ${translateColor(entry.baseLabelKey, lang)}`;
+    }
+  }
   return String(value || "").trim();
 };
 

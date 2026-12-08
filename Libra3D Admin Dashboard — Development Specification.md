@@ -133,6 +133,7 @@ Completed scope also includes:
 - Idempotent, non-destructive product seeding via `backend/seed_products.py`.
 - Storefront homepage hero updated with revised Greek/English business-focused messaging, responsive layout, colored emphasis, CTAs below the copy, and updated trust details (free shipping and Made in Greece; review mention removed).
 - Storefront homepage section after Best Sellers updated with revised Greek/English business-focused messaging, a two-paragraph intro, a five-item bullet list, and an updated yellow studio note; the existing photo, 01–03 process frames, and CTA button are preserved.
+- Storefront product detail color swatches parse comma-separated stored colors, support brand/standard English and Greek color names plus Light/Dark variants, use localized labels, validate CSS colors, keep white visible with a border, and show a localized message for the `24+` marker; the Specifications tab uses localized color labels and a fixed 100 μm layer height.
 
 Deferred work:
 - Stripe Checkout and Stripe Tax.

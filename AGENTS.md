@@ -17,6 +17,7 @@ Project root: `/home/grvulture/projects/libra3d`
 - Informational/showcase pages and the dashboard's mock revenue/request data remain prototype content.
 - Homepage hero uses revised Greek/English business-focused messaging, responsive layout, colored emphasis, CTAs below the copy, and updated trust details (free shipping and "Made in Greece"; review mention removed).
 - Homepage section after Best Sellers uses revised Greek/English business-focused copy (heading, two-paragraph intro, five bullet points), an updated yellow studio note without its previous heading, and preserves the existing photo, 01–03 process frames, and CTA button.
+- Product detail color swatches parse comma-separated stored colors, support brand/standard English and Greek color names plus Light/Dark variants, use localized labels, validate CSS colors, keep white visible with a border, and show a localized message for the `24+` marker; the Specifications tab uses localized color labels and a fixed 100 μm layer height.
 
 ## Run locally
 
@@ -114,6 +115,7 @@ Products:
 - Best Seller means at least 10 non-cancelled sold units by default (`PRODUCT_BEST_SELLER_MIN_SOLD_QUANTITY`); New means created within 30 days by default (`PRODUCT_NEW_DAYS`).
 - Product images support multiple Cloudinary uploads through the signed direct-upload flow; the backend validates image type/size and verifies the uploaded asset before persisting its URL/public ID.
 - Customer-facing rating/review UI is intentionally hidden/deferred. Existing rating/review fields and product data are retained for future use, but the feature is not available to customers. Do not re-enable or build the UI without an explicit owner decision.
+- Product page color handling lives in `frontend/src/utils/productColors.js`: comma-separated stored values are parsed and trimmed; brand colors, standard English/Greek color names, and Light/Dark variants are mapped to swatch colors with localized labels; valid CSS colors are used directly; unknown values fall back to `#9CA3AF`; the exact `24+` marker is rendered as a localized message rather than a swatch.
 
 Categories:
 - Category records live in the MongoDB `categories` collection with bilingual `name` and `blurb` objects (`{ el, en }`) plus an image URL/public ID.
