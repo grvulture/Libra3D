@@ -1,7 +1,8 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, X, ChevronDown, Star } from "lucide-react";
-import { MATERIALS, COLORS } from "../data/products";
+import { MATERIALS } from "../data/products";
+import { parseProductColors, isManyColorsValue, colorHex } from "../utils/productColors";
 import { useCategories } from "../hooks/useCategories";
 import { useProducts } from "../hooks/useProducts";
 import { ProductCard } from "../components/ProductCard";
@@ -41,19 +42,19 @@ const Shop = () => {
   }, [products]);
 
   const availableColors = useMemo(() => {
-    const available = new Set();
+    const seen = new Set();
+    const result = [];
     for (const p of products) {
-      const colorSource = Array.isArray(p?.colors) ? p.colors : p?.colors ? [p.colors] : [];
-      for (const c of colorSource) {
-        String(c)
-          .split(",")
-          .forEach((part) => {
-            const trimmed = part.trim();
-            if (trimmed) available.add(trimmed);
-          });
+      for (const token of parseProductColors(p?.colors)) {
+        const trimmed = String(token || "").trim();
+        if (!trimmed || isManyColorsValue(trimmed)) continue;
+        const key = trimmed.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push({ name: trimmed, hex: colorHex(trimmed) });
       }
     }
-    return COLORS.filter((c) => available.has(c.name));
+    return result;
   }, [products]);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -69,7 +70,15 @@ const Shop = () => {
     let list = [...products];
     if (category !== "all") list = list.filter((p) => p.category === category);
     if (materials.length) list = list.filter((p) => materials.includes(p.material));
-    if (colors.length) list = list.filter((p) => p.colors.some((c) => colors.includes(c)));
+    if (colors.length) {
+      const selected = new Set(colors.map((c) => String(c).trim().toLowerCase()));
+      list = list.filter((p) =>
+        parseProductColors(p?.colors).some((c) => {
+          const token = String(c || "").trim();
+          return token && !isManyColorsValue(token) && selected.has(token.toLowerCase());
+        })
+      );
+    }
     list = list.filter((p) => p.price >= price[0] && p.price <= price[1]);
     if (availability === "in") list = list.filter((p) => p.inStock);
     if (availability === "out") list = list.filter((p) => !p.inStock);
